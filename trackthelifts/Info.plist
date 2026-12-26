@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>ForgeLyte Lift does not read your Apple Health data. iOS requires this description because the app can save completed workouts to Health when you turn that on.</string>
+	<string>ForgeLyte Lift reads your body weight from Apple Health when you enable Apple Health sync in Weight Tracking.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>ForgeLyte Lift saves workouts you complete to Apple Health when you turn this on in Settings.</string>
+	<string>ForgeLyte Lift saves completed workouts and manual body weight entries to Apple Health when you turn those options on.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>

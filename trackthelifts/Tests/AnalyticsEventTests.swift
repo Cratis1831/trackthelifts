@@ -84,7 +84,14 @@ final class AnalyticsEventTests: XCTestCase {
         XCTAssertEqual(RoutineAnalyticsSource.edit.rawValue, "edit")
         XCTAssertEqual(ShareCardAnalyticsSource.completion.rawValue, "completion")
         XCTAssertEqual(ShareCardAnalyticsSource.history.rawValue, "history")
-        XCTAssertEqual(AnalyticsProFeature.allRawValues, ["icloudSync", "unlimitedRoutines", "advancedProgress", "effortTracking", "supersets", "accentThemes"])
+        XCTAssertEqual(
+            AnalyticsProFeature.allRawValues,
+            [
+                "icloudSync", "unlimitedRoutines", "advancedProgress",
+                "effortTracking", "supersets", "accentThemes",
+                "supplementTracking", "weightTracking", "hydrationTracking",
+            ]
+        )
     }
 
     func testRevenueCatPackageTypeFallback() {

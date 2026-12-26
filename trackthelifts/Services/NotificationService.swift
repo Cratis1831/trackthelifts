@@ -104,4 +104,91 @@ class NotificationService {
     func cancelReminder() {
         center.removePendingNotificationRequests(withIdentifiers: [Self.reminderIdentifier])
     }
+
+    // MARK: - Pro Daily Tracker Reminders
+
+    @discardableResult
+    func syncSupplementReminder(for supplement: Supplement) async -> Bool {
+        let identifier = "supplement.\(supplement.id.uuidString)"
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+
+        guard supplement.reminderEnabled, !supplement.isArchived, !supplement.isDeleted else {
+            return true
+        }
+        guard await requestAuthorizationIfNeeded() else { return false }
+
+        let content = UNMutableNotificationContent()
+        content.title = "Time for \(supplement.name)"
+        content.body = supplement.dosage.isEmpty
+            ? "Log your daily supplement in ForgeLyte Lift."
+            : "Take \(supplement.dosage) — stay consistent today."
+        content.sound = .default
+
+        var dateComponents = DateComponents()
+        dateComponents.hour = supplement.reminderHour
+        dateComponents.minute = supplement.reminderMinute
+
+        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        try? await center.add(request)
+        return true
+    }
+
+    func removeSupplementReminder(id: UUID) {
+        center.removePendingNotificationRequests(withIdentifiers: ["supplement.\(id.uuidString)"])
+    }
+
+    @discardableResult
+    func syncWaterReminders(enabled: Bool) async -> Bool {
+        let ids = ["water.10", "water.14", "water.18"]
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+
+        guard enabled else { return true }
+        guard await requestAuthorizationIfNeeded() else { return false }
+
+        let schedule: [(id: String, hour: Int, title: String, body: String)] = [
+            ("water.10", 10, "Hydration Check-In", "Grab a glass of water to keep your morning momentum going."),
+            ("water.14", 14, "Afternoon Hydration", "Halfway through the day — log your water intake."),
+            ("water.18", 18, "Evening Hydration", "Check in on your daily water goal before tonight."),
+        ]
+
+        for item in schedule {
+            let content = UNMutableNotificationContent()
+            content.title = item.title
+            content.body = item.body
+            content.sound = .default
+
+            var dateComponents = DateComponents()
+            dateComponents.hour = item.hour
+            dateComponents.minute = 0
+
+            let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+            let request = UNNotificationRequest(identifier: item.id, content: content, trigger: trigger)
+            try? await center.add(request)
+        }
+        return true
+    }
+
+    @discardableResult
+    func syncWeightReminder(enabled: Bool, hour: Int, minute: Int) async -> Bool {
+        let id = "weight.daily"
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+
+        guard enabled else { return true }
+        guard await requestAuthorizationIfNeeded() else { return false }
+
+        let content = UNMutableNotificationContent()
+        content.title = "Morning Weigh-In"
+        content.body = "Step on the scale and log today's weight for your weekly average."
+        content.sound = .default
+
+        var dateComponents = DateComponents()
+        dateComponents.hour = hour
+        dateComponents.minute = minute
+
+        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+        let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+        try? await center.add(request)
+        return true
+    }
 }

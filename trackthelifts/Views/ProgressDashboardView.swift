@@ -8,6 +8,12 @@ import SwiftData
 import Charts
 
 struct ProgressDashboardView: View {
+    @Binding var isSettingsPresented: Bool
+
+    init(isSettingsPresented: Binding<Bool> = .constant(false)) {
+        _isSettingsPresented = isSettingsPresented
+    }
+
     @EnvironmentObject private var revenueCatService: RevenueCatService
     @Environment(\.modelContext) private var modelContext
     @Query(
@@ -85,6 +91,21 @@ struct ProgressDashboardView: View {
                 .ignoresSafeArea(.keyboard, edges: .bottom)
             }
             .navigationTitle("Profile")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isSettingsPresented = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(.appTextPrimary)
+                    }
+                    .accessibilityLabel("Settings")
+                }
+            }
+            .navigationDestination(isPresented: $isSettingsPresented) {
+                SettingsView(embeddedInNavigationStack: false)
+            }
             .navigationDestination(for: Exercise.self) { exercise in
                 ExerciseProgressView(exercise: exercise)
             }

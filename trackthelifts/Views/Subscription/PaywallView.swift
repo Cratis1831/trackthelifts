@@ -394,6 +394,9 @@ extension ProFeature {
     var iconColor: Color {
         switch self {
         case .icloudSync: return Color(red: 0.20, green: 0.48, blue: 0.96)
+        case .supplementTracking: return Color(red: 0.96, green: 0.62, blue: 0.04)
+        case .weightTracking: return Color(red: 0.55, green: 0.36, blue: 0.96)
+        case .hydrationTracking: return Color(red: 0.05, green: 0.65, blue: 0.91)
         case .unlimitedRoutines: return Color(red: 0.95, green: 0.55, blue: 0.19)
         case .advancedProgress: return Color(red: 0.20, green: 0.48, blue: 0.96)
         case .effortTracking: return Color(red: 0.88, green: 0.38, blue: 0.50)

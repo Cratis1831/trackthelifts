@@ -126,6 +126,10 @@ private struct CloudSyncSnapshot: Codable {
     var exerciseSets: [ExerciseSetRecord]
     var templates: [TemplateRecord]
     var templateExercises: [TemplateExerciseRecord]
+    var supplements: [SupplementRecord]?
+    var supplementLogs: [SupplementLogRecord]?
+    var bodyWeightEntries: [BodyWeightRecord]?
+    var waterEntries: [WaterRecord]?
 
     static func capture(from context: ModelContext) throws -> CloudSyncSnapshot {
         let bodyparts = try context.fetch(FetchDescriptor<Bodypart>())
@@ -134,6 +138,10 @@ private struct CloudSyncSnapshot: Codable {
         let exerciseSets = try context.fetch(FetchDescriptor<ExerciseSet>())
         let templates = try context.fetch(FetchDescriptor<WorkoutTemplate>())
         let templateExercises = try context.fetch(FetchDescriptor<WorkoutTemplateExercise>())
+        let supplements = try context.fetch(FetchDescriptor<Supplement>())
+        let supplementLogs = try context.fetch(FetchDescriptor<SupplementLog>())
+        let bodyWeightEntries = try context.fetch(FetchDescriptor<BodyWeightEntry>())
+        let waterEntries = try context.fetch(FetchDescriptor<WaterEntry>())
 
         return CloudSyncSnapshot(
             bodyparts: bodyparts.map(BodypartRecord.init),
@@ -141,7 +149,11 @@ private struct CloudSyncSnapshot: Codable {
             workouts: workouts.map(WorkoutRecord.init),
             exerciseSets: exerciseSets.compactMap(ExerciseSetRecord.init),
             templates: templates.map(TemplateRecord.init),
-            templateExercises: templateExercises.compactMap(TemplateExerciseRecord.init)
+            templateExercises: templateExercises.compactMap(TemplateExerciseRecord.init),
+            supplements: supplements.map(SupplementRecord.init),
+            supplementLogs: supplementLogs.compactMap(SupplementLogRecord.init),
+            bodyWeightEntries: bodyWeightEntries.map(BodyWeightRecord.init),
+            waterEntries: waterEntries.map(WaterRecord.init)
         )
     }
 
@@ -271,6 +283,96 @@ private struct CloudSyncSnapshot: Codable {
                 lastSyncDate: record.lastSyncDate
             )
             context.insert(templateExercise)
+        }
+
+        var supplementsByID = try indexed(Supplement.self, id: \.id, in: context)
+        let existingSupplementLogIDs = try Set(
+            context.fetch(FetchDescriptor<SupplementLog>()).map(\.id)
+        )
+        let existingWeightIDs = try Set(
+            context.fetch(FetchDescriptor<BodyWeightEntry>()).map(\.id)
+        )
+        let existingWaterIDs = try Set(
+            context.fetch(FetchDescriptor<WaterEntry>()).map(\.id)
+        )
+
+        for record in supplements ?? [] {
+            if supplementsByID[record.id] != nil { continue }
+            let supplement = Supplement(
+                id: record.id,
+                name: record.name,
+                dosage: record.dosage,
+                timeOfDay: SupplementTimeOfDay(rawValue: record.timeOfDayRaw) ?? .anytime,
+                iconName: record.iconName,
+                colorHex: record.colorHex,
+                notes: record.notes,
+                reminderEnabled: record.reminderEnabled,
+                reminderHour: record.reminderHour,
+                reminderMinute: record.reminderMinute,
+                isArchived: record.isArchived,
+                sortOrder: record.sortOrder,
+                createdAt: record.createdAt,
+                updatedAt: record.updatedAt,
+                isDeleted: record.isDeleted,
+                cloudKitRecordID: record.cloudKitRecordID,
+                lastSyncDate: record.lastSyncDate
+            )
+            context.insert(supplement)
+            supplementsByID[record.id] = supplement
+        }
+
+        for record in supplementLogs ?? [] {
+            guard existingSupplementLogIDs.contains(record.id) == false else { continue }
+            guard let supplement = supplementsByID[record.supplementID] else { continue }
+            let log = SupplementLog(
+                id: record.id,
+                date: record.date,
+                takenAt: record.takenAt,
+                supplement: supplement,
+                createdAt: record.createdAt,
+                updatedAt: record.updatedAt,
+                isDeleted: record.isDeleted,
+                cloudKitRecordID: record.cloudKitRecordID,
+                lastSyncDate: record.lastSyncDate
+            )
+            log.dayKey = record.dayKey
+            context.insert(log)
+        }
+
+        for record in bodyWeightEntries ?? [] {
+            guard existingWeightIDs.contains(record.id) == false else { continue }
+            let entry = BodyWeightEntry(
+                id: record.id,
+                date: record.date,
+                weightKg: record.weightKg,
+                note: record.note,
+                source: BodyWeightSource(rawValue: record.sourceRaw) ?? .manual,
+                healthKitSampleUUID: record.healthKitSampleUUID,
+                createdAt: record.createdAt,
+                updatedAt: record.updatedAt,
+                isDeleted: record.isDeleted,
+                cloudKitRecordID: record.cloudKitRecordID,
+                lastSyncDate: record.lastSyncDate
+            )
+            entry.dayKey = record.dayKey
+            context.insert(entry)
+        }
+
+        for record in waterEntries ?? [] {
+            guard existingWaterIDs.contains(record.id) == false else { continue }
+            let entry = WaterEntry(
+                id: record.id,
+                date: record.date,
+                amountML: record.amountML,
+                label: record.label,
+                createdAt: record.createdAt,
+                updatedAt: record.updatedAt,
+                isDeleted: record.isDeleted,
+                cloudKitRecordID: record.cloudKitRecordID,
+                lastSyncDate: record.lastSyncDate
+            )
+            entry.dayKey = record.dayKey
+            context.insert(entry)
         }
     }
 
@@ -459,5 +561,128 @@ private struct TemplateExerciseRecord: Codable {
         isDeleted = templateExercise.isDeleted
         cloudKitRecordID = templateExercise.cloudKitRecordID
         lastSyncDate = templateExercise.lastSyncDate
+    }
+}
+
+private struct SupplementRecord: Codable {
+    var id: UUID
+    var name: String
+    var dosage: String
+    var timeOfDayRaw: String
+    var iconName: String
+    var colorHex: String
+    var notes: String
+    var reminderEnabled: Bool
+    var reminderHour: Int
+    var reminderMinute: Int
+    var isArchived: Bool
+    var sortOrder: Int
+    var createdAt: Date
+    var updatedAt: Date
+    var isDeleted: Bool
+    var cloudKitRecordID: String?
+    var lastSyncDate: Date?
+
+    init(_ supplement: Supplement) {
+        id = supplement.id
+        name = supplement.name
+        dosage = supplement.dosage
+        timeOfDayRaw = supplement.timeOfDayRaw
+        iconName = supplement.iconName
+        colorHex = supplement.colorHex
+        notes = supplement.notes
+        reminderEnabled = supplement.reminderEnabled
+        reminderHour = supplement.reminderHour
+        reminderMinute = supplement.reminderMinute
+        isArchived = supplement.isArchived
+        sortOrder = supplement.sortOrder
+        createdAt = supplement.createdAt
+        updatedAt = supplement.updatedAt
+        isDeleted = supplement.isDeleted
+        cloudKitRecordID = supplement.cloudKitRecordID
+        lastSyncDate = supplement.lastSyncDate
+    }
+}
+
+private struct SupplementLogRecord: Codable {
+    var id: UUID
+    var dayKey: String
+    var date: Date
+    var takenAt: Date
+    var supplementID: UUID
+    var createdAt: Date
+    var updatedAt: Date
+    var isDeleted: Bool
+    var cloudKitRecordID: String?
+    var lastSyncDate: Date?
+
+    init?(_ log: SupplementLog) {
+        guard let supplementID = log.supplement?.id else { return nil }
+        id = log.id
+        dayKey = log.dayKey
+        date = log.date
+        takenAt = log.takenAt
+        self.supplementID = supplementID
+        createdAt = log.createdAt
+        updatedAt = log.updatedAt
+        isDeleted = log.isDeleted
+        cloudKitRecordID = log.cloudKitRecordID
+        lastSyncDate = log.lastSyncDate
+    }
+}
+
+private struct BodyWeightRecord: Codable {
+    var id: UUID
+    var dayKey: String
+    var date: Date
+    var weightKg: Double
+    var note: String
+    var sourceRaw: String
+    var healthKitSampleUUID: UUID?
+    var createdAt: Date
+    var updatedAt: Date
+    var isDeleted: Bool
+    var cloudKitRecordID: String?
+    var lastSyncDate: Date?
+
+    init(_ entry: BodyWeightEntry) {
+        id = entry.id
+        dayKey = entry.dayKey
+        date = entry.date
+        weightKg = entry.weightKg
+        note = entry.note
+        sourceRaw = entry.sourceRaw
+        healthKitSampleUUID = entry.healthKitSampleUUID
+        createdAt = entry.createdAt
+        updatedAt = entry.updatedAt
+        isDeleted = entry.isDeleted
+        cloudKitRecordID = entry.cloudKitRecordID
+        lastSyncDate = entry.lastSyncDate
+    }
+}
+
+private struct WaterRecord: Codable {
+    var id: UUID
+    var dayKey: String
+    var date: Date
+    var amountML: Double
+    var label: String
+    var createdAt: Date
+    var updatedAt: Date
+    var isDeleted: Bool
+    var cloudKitRecordID: String?
+    var lastSyncDate: Date?
+
+    init(_ entry: WaterEntry) {
+        id = entry.id
+        dayKey = entry.dayKey
+        date = entry.date
+        amountML = entry.amountML
+        label = entry.label
+        createdAt = entry.createdAt
+        updatedAt = entry.updatedAt
+        isDeleted = entry.isDeleted
+        cloudKitRecordID = entry.cloudKitRecordID
+        lastSyncDate = entry.lastSyncDate
     }
 }

@@ -34,6 +34,9 @@ enum SubscriptionTier: String, CaseIterable, Identifiable {
 
 enum ProFeature: String, CaseIterable, Identifiable {
     case icloudSync
+    case supplementTracking
+    case weightTracking
+    case hydrationTracking
     case unlimitedRoutines
     case advancedProgress
     case effortTracking
@@ -45,6 +48,9 @@ enum ProFeature: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .icloudSync: return "iCloud Sync & Backup"
+        case .supplementTracking: return "Supplement Tracking & Reminders"
+        case .weightTracking: return "Body Weight Tracking"
+        case .hydrationTracking: return "Hydration Tracking"
         case .unlimitedRoutines: return "Unlimited Routines"
         case .advancedProgress: return "Advanced Progress Analytics"
         case .effortTracking: return "RPE and RIR Tracking"
@@ -57,6 +63,12 @@ enum ProFeature: String, CaseIterable, Identifiable {
         switch self {
         case .icloudSync:
             return "Keep every workout backed up to your iCloud and in sync across all your devices."
+        case .supplementTracking:
+            return "Organize your daily supplement stack by time of day with streaks and custom reminders."
+        case .weightTracking:
+            return "Log daily weigh-ins manually or sync with Apple Health, with weekly averages and trends."
+        case .hydrationTracking:
+            return "Hit your daily water target with quick-pour logging, 7-day charts, and hydration reminders."
         case .unlimitedRoutines:
             return "Create as many reusable workout routines as you need. Free includes three of your own, plus starter routines."
         case .advancedProgress:
@@ -73,6 +85,9 @@ enum ProFeature: String, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .icloudSync: return "icloud.fill"
+        case .supplementTracking: return "pills.fill"
+        case .weightTracking: return "scalemass.fill"
+        case .hydrationTracking: return "drop.fill"
         case .unlimitedRoutines: return "list.bullet.rectangle.portrait"
         case .advancedProgress: return "chart.xyaxis.line"
         case .effortTracking: return "gauge.with.dots.needle.50percent"
@@ -91,6 +106,12 @@ enum ProFeature: String, CaseIterable, Identifiable {
         switch self {
         case .icloudSync:
             return "After you subscribe"
+        case .supplementTracking:
+            return "Daily stack, streaks & reminders"
+        case .weightTracking:
+            return "Manual or Apple Health sync"
+        case .hydrationTracking:
+            return "Daily goal, quick pour & charts"
         case .unlimitedRoutines:
             return "More than three of your own"
         case .advancedProgress:

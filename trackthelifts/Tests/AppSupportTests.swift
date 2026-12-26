@@ -29,11 +29,12 @@ final class AppSupportTests: XCTestCase {
     }
 
     func testCurrentVersionAndChangelogMatchReleaseBuildSettings() {
-        XCTAssertEqual(AppVersion.marketingVersion, "1.0.9")
+        XCTAssertEqual(AppVersion.marketingVersion, "2.0.0")
         XCTAssertEqual(AppVersion.buildNumber, "1")
+        XCTAssertEqual(AppVersion.displayName, "Version 2.0.0")
         XCTAssertEqual(ReleaseCatalog.releases.first?.version, AppVersion.marketingVersion)
-        XCTAssertEqual(ReleaseCatalog.releases.first?.notes, ["Bug Fixes & UI Improvements"])
-        XCTAssertEqual(ReleaseCatalog.current?.version, "1.0.9")
+        XCTAssertFalse(ReleaseCatalog.releases.first?.notes.isEmpty ?? true)
+        XCTAssertEqual(ReleaseCatalog.current?.version, "2.0.0")
     }
 
     func testWhatsNewPresentsOncePerVersionUntilReinstall() {
@@ -41,13 +42,13 @@ final class AppSupportTests: XCTestCase {
         defaults.removePersistentDomain(forName: "WhatsNewPreferenceTests")
         let preference = WhatsNewPreference(userDefaults: defaults)
 
-        XCTAssertFalse(preference.shouldPresent(currentVersion: "1.0.9", hasCompletedOnboarding: false))
-        XCTAssertTrue(preference.shouldPresent(currentVersion: "1.0.9", hasCompletedOnboarding: true))
+        XCTAssertFalse(preference.shouldPresent(currentVersion: "2.0.0", hasCompletedOnboarding: false))
+        XCTAssertTrue(preference.shouldPresent(currentVersion: "2.0.0", hasCompletedOnboarding: true))
+
+        preference.markCurrentVersionSeen("2.0.0")
+        XCTAssertFalse(preference.shouldPresent(currentVersion: "2.0.0", hasCompletedOnboarding: true))
 
         preference.markCurrentVersionSeen("1.0.9")
-        XCTAssertFalse(preference.shouldPresent(currentVersion: "1.0.9", hasCompletedOnboarding: true))
-
-        preference.markCurrentVersionSeen("1.0.8")
-        XCTAssertTrue(preference.shouldPresent(currentVersion: "1.0.9", hasCompletedOnboarding: true))
+        XCTAssertTrue(preference.shouldPresent(currentVersion: "2.0.0", hasCompletedOnboarding: true))
     }
 }

@@ -65,6 +65,9 @@ enum AnalyticsProFeature: String, CaseIterable {
     case effortTracking
     case supersets
     case accentThemes
+    case supplementTracking
+    case weightTracking
+    case hydrationTracking
 
     init(_ feature: ProFeature) {
         switch feature {
@@ -74,6 +77,9 @@ enum AnalyticsProFeature: String, CaseIterable {
         case .effortTracking: self = .effortTracking
         case .supersets: self = .supersets
         case .accentThemes: self = .accentThemes
+        case .supplementTracking: self = .supplementTracking
+        case .weightTracking: self = .weightTracking
+        case .hydrationTracking: self = .hydrationTracking
         }
     }
 }
