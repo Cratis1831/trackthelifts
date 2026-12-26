@@ -15,6 +15,9 @@ Track The Lifts uses RevenueCat to manage in-app purchases and subscriptions. Th
 ### Pro Tier
 - ✅ Everything in Free Tier
 - ✅ **iCloud Sync & Backup**
+- ✅ **Supplement Tracking & Reminders**
+- ✅ **Body Weight Tracking (manual or Apple Health)**
+- ✅ **Hydration Tracking**
 - ✅ **Unlimited routines**
 - ✅ **Advanced progress analytics**
 - ✅ **RPE and RIR effort tracking**
@@ -26,6 +29,9 @@ Track The Lifts uses RevenueCat to manage in-app purchases and subscriptions. Th
 
 The Pro tier is defined by the `ProFeature` enum in `Services/SubscriptionTier.swift`:
 - `icloudSync` — iCloud Sync & Backup (opt-in toggle in Settings; see `Services/CloudSyncPreference.swift`). **Not included in the Monthly free trial** — trial users keep data on-device so cancelling cannot lock them out of a CloudKit store.
+- `supplementTracking` — Supplement Tracking & Reminders
+- `weightTracking` — Body Weight Tracking (manual or Apple Health)
+- `hydrationTracking` — Hydration Tracking
 - `unlimitedRoutines` — Unlimited Routines
 - `advancedProgress` — Advanced Progress Analytics
 - `effortTracking` — RPE and RIR Tracking

@@ -8,8 +8,14 @@
 import SwiftUI
 
 struct ProfileView: View {
+    @Binding var isSettingsPresented: Bool
+
+    init(isSettingsPresented: Binding<Bool> = .constant(false)) {
+        _isSettingsPresented = isSettingsPresented
+    }
+
     var body: some View {
-        ProgressDashboardView()
+        ProgressDashboardView(isSettingsPresented: $isSettingsPresented)
     }
 }
 

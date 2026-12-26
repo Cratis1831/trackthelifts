@@ -125,6 +125,68 @@ final class CloudSyncStoreMigratorTests: XCTestCase {
         XCTAssertEqual(importedTemplateExercises.first?.exercise?.id, bench.id)
     }
 
+    func testSnapshotRoundTripsDailyTrackers() throws {
+        let source = try makeContainer()
+        let sourceContext = source.mainContext
+
+        let creatine = Supplement(
+            name: "Creatine",
+            dosage: "5 g",
+            timeOfDay: .anytime,
+            reminderEnabled: true,
+            reminderHour: 9,
+            reminderMinute: 30
+        )
+        sourceContext.insert(creatine)
+
+        let log = SupplementLog(date: Date(timeIntervalSince1970: 1_700_000_000), supplement: creatine)
+        sourceContext.insert(log)
+        creatine.logs.append(log)
+
+        let weight = BodyWeightEntry(
+            date: Date(timeIntervalSince1970: 1_700_000_000),
+            weightKg: 82.4,
+            note: "Morning",
+            source: .appleHealth,
+            healthKitSampleUUID: UUID(uuidString: "11111111-2222-3333-4444-555555555555")
+        )
+        sourceContext.insert(weight)
+
+        let water = WaterEntry(
+            date: Date(timeIntervalSince1970: 1_700_000_500),
+            amountML: 500,
+            label: "Bottle"
+        )
+        sourceContext.insert(water)
+        try sourceContext.save()
+
+        try CloudSyncStoreMigrator.writeSnapshot(from: sourceContext, to: snapshotURL)
+
+        let destination = try makeContainer()
+        try CloudSyncStoreMigrator.importPendingSnapshot(into: destination.mainContext, from: snapshotURL)
+
+        let importedSupplements = try destination.mainContext.fetch(FetchDescriptor<Supplement>())
+        XCTAssertEqual(importedSupplements.count, 1)
+        XCTAssertEqual(importedSupplements.first?.name, "Creatine")
+        XCTAssertEqual(importedSupplements.first?.reminderHour, 9)
+        XCTAssertEqual(importedSupplements.first?.reminderMinute, 30)
+
+        let importedLogs = try destination.mainContext.fetch(FetchDescriptor<SupplementLog>())
+        XCTAssertEqual(importedLogs.count, 1)
+        XCTAssertEqual(importedLogs.first?.supplement?.id, creatine.id)
+
+        let importedWeights = try destination.mainContext.fetch(FetchDescriptor<BodyWeightEntry>())
+        XCTAssertEqual(importedWeights.count, 1)
+        XCTAssertEqual(importedWeights.first?.weightKg ?? 0, 82.4, accuracy: 0.001)
+        XCTAssertEqual(importedWeights.first?.source, .appleHealth)
+        XCTAssertEqual(importedWeights.first?.healthKitSampleUUID, weight.healthKitSampleUUID)
+
+        let importedWater = try destination.mainContext.fetch(FetchDescriptor<WaterEntry>())
+        XCTAssertEqual(importedWater.count, 1)
+        XCTAssertEqual(importedWater.first?.amountML, 500)
+        XCTAssertEqual(importedWater.first?.label, "Bottle")
+    }
+
     func testImportIsIdempotentForExistingIDs() throws {
         let source = try makeContainer()
         let exercise = Exercise(name: "Squat", category: .barbell)
@@ -177,6 +239,7 @@ final class CloudSyncStoreMigratorTests: XCTestCase {
         let schema = Schema([
             Workout.self, Exercise.self, Bodypart.self,
             ExerciseSet.self, WorkoutTemplate.self, WorkoutTemplateExercise.self,
+            Supplement.self, SupplementLog.self, BodyWeightEntry.self, WaterEntry.self,
         ])
         let configuration = ModelConfiguration(UUID().uuidString, isStoredInMemoryOnly: true)
         return try ModelContainer(for: schema, configurations: [configuration])

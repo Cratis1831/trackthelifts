@@ -11,6 +11,8 @@ import StoreKit
 import CloudKit
 
 struct SettingsView: View {
+    var embeddedInNavigationStack: Bool = true
+
     @EnvironmentObject var revenueCatService: RevenueCatService
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openURL) private var openURL
@@ -37,6 +39,7 @@ struct SettingsView: View {
     private var intensityPreference = IntensityPreference.shared
     private var cloudSyncPreference = CloudSyncPreference.shared
     private var healthKitPreference = HealthKitPreference.shared
+    private var dailyPreferences = DailyTrackerPreferences.shared
     @State private var iCloudAccountAvailable = true
 
     // Shared card/typography constants so every section reads as one system.
@@ -93,26 +96,14 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                Color.appCanvas
-                    .ignoresSafeArea()
-
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        subscriptionSection
-                        appSettingsSection
-                        supportSection
-                        legalLinksFooter
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 30)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .containerRelativeFrame(.horizontal, alignment: .top)
+        Group {
+            if embeddedInNavigationStack {
+                NavigationStack {
+                    settingsContent
                 }
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            } else {
+                settingsContent
             }
-            .navigationTitle("Settings")
         }
         .fullScreenCover(isPresented: $isPaywallPresented) {
             PaywallView()
@@ -124,12 +115,12 @@ struct SettingsView: View {
         .alert("Notifications Disabled", isPresented: $showNotificationDeniedAlert) {
             Button("OK") { }
         } message: {
-            Text("Enable notifications for ForgeLyte Lift in iOS Settings to turn on workout reminders.")
+            Text("Enable notifications for ForgeLyte Lift in iOS Settings to turn on reminders.")
         }
         .alert("Apple Health Access Off", isPresented: $showHealthKitDeniedAlert) {
             Button("OK") { }
         } message: {
-            Text("Enable Health access for ForgeLyte Lift in iOS Settings to save completed workouts to Apple Health.")
+            Text("Enable Health access for ForgeLyte Lift in iOS Settings to sync with Apple Health.")
         }
         .alert("Restore Failed", isPresented: $showRestoreErrorAlert) {
             Button("OK") { }
@@ -151,6 +142,28 @@ struct SettingsView: View {
         } message: {
             Text("Switching to \(pendingUnit?.label ?? "") will convert all your logged weights. Continue?")
         }
+    }
+
+    private var settingsContent: some View {
+        ZStack {
+            Color.appCanvas
+                .ignoresSafeArea()
+
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 20) {
+                    subscriptionSection
+                    appSettingsSection
+                    supportSection
+                    legalLinksFooter
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 30)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .containerRelativeFrame(.horizontal, alignment: .top)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        }
+        .navigationTitle("Settings")
     }
 
     // MARK: - Subscription
@@ -681,7 +694,90 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            if HealthKitWeightService.shared.isHealthDataAvailable {
+                Divider()
+                    .background(cardBorder)
+                    .padding(.vertical, 2)
+
+                if revenueCatService.canAccess(.weightTracking) {
+                    Toggle(isOn: appleHealthWeightBinding) {
+                        HStack(spacing: 12) {
+                            IconTile(color: ProFeature.weightTracking.iconColor) {
+                                Image(systemName: "scalemass.fill")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(.appTextPrimary)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sync Body Weight")
+                                    .font(.system(size: 15))
+                                    .foregroundColor(.appTextPrimary)
+                                Text("Read & save weigh-ins with Apple Health")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(secondaryText)
+                            }
+                        }
+                    }
+                    .tint(.appToggleTint)
+                } else {
+                    Button {
+                        selectedProFeature = .weightTracking
+                    } label: {
+                        HStack(spacing: 12) {
+                            IconTile(color: ProFeature.weightTracking.iconColor) {
+                                Image(systemName: "scalemass.fill")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(.appTextPrimary)
+                            }
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sync Body Weight")
+                                    .font(.system(size: 15))
+                                    .foregroundColor(.appTextPrimary)
+                                Text("Apple Health weight sync")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(secondaryText)
+                            }
+                            Spacer()
+                            ProBadge()
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 10))
+                                .foregroundColor(secondaryText)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
+    }
+
+    private var appleHealthWeightBinding: Binding<Bool> {
+        Binding(
+            get: { dailyPreferences.healthKitWeightSyncEnabled },
+            set: { newValue in
+                if newValue {
+                    Task {
+                        let granted = await HealthKitWeightService.shared.enableSync()
+                        if granted {
+                            AnalyticsService.track(.bodyWeightHealthSyncToggled(enabled: true))
+                            let importedCount = await HealthKitWeightService.shared.syncFromAppleHealth(
+                                in: modelContext,
+                                hasProAccess: revenueCatService.canAccess(.weightTracking)
+                            )
+                            if importedCount > 0 {
+                                AnalyticsService.track(.bodyWeightHealthSynced(importedCount: importedCount))
+                            }
+                        } else {
+                            await MainActor.run {
+                                showHealthKitDeniedAlert = true
+                            }
+                        }
+                    }
+                } else {
+                    HealthKitWeightService.shared.disableSync()
+                    AnalyticsService.track(.bodyWeightHealthSyncToggled(enabled: false))
+                }
+            }
+        )
     }
 
     private var resetOnboardingRow: some View {

@@ -24,6 +24,7 @@
 		7A8000013100000100000001 /* HealthKitWorkoutPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A8000023100000100000001 /* HealthKitWorkoutPolicyTests.swift */; };
 		7A9000113200000100000001 /* PrebuiltRoutineCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9000123200000100000001 /* PrebuiltRoutineCatalogTests.swift */; };
 		7AA000113300000100000001 /* WorkoutShareSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AA000123300000100000001 /* WorkoutShareSummaryTests.swift */; };
+		7AB000113400000100000001 /* DailyTrackersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB000123400000100000001 /* DailyTrackersTests.swift */; };
 		7A40000F30D0000100000001 /* TrackTheLiftsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A40000130D0000100000001 /* TrackTheLiftsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -75,6 +76,7 @@
 		7A8000023100000100000001 /* HealthKitWorkoutPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitWorkoutPolicyTests.swift; sourceTree = "<group>"; };
 		7A9000123200000100000001 /* PrebuiltRoutineCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrebuiltRoutineCatalogTests.swift; sourceTree = "<group>"; };
 		7AA000123300000100000001 /* WorkoutShareSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutShareSummaryTests.swift; sourceTree = "<group>"; };
+		7AB000123400000100000001 /* DailyTrackersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyTrackersTests.swift; sourceTree = "<group>"; };
 		7A40000B30D0000100000001 /* RestTimerActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RestTimerActivityAttributes.swift; path = TrackTheLiftsWidgets/RestTimerActivityAttributes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -101,6 +103,7 @@
 				Tests/PrebuiltRoutineCatalogTests.swift,
 				Tests/SubscriptionAccessPolicyTests.swift,
 				Tests/WorkoutShareSummaryTests.swift,
+				Tests/DailyTrackersTests.swift,
 				trackthelifts.entitlements,
 			);
 			target = 41E8F9A42E57804200D8D36F /* trackthelifts */;
@@ -191,6 +194,7 @@
 				7A8000023100000100000001 /* HealthKitWorkoutPolicyTests.swift */,
 				7A9000123200000100000001 /* PrebuiltRoutineCatalogTests.swift */,
 				7AA000123300000100000001 /* WorkoutShareSummaryTests.swift */,
+				7AB000123400000100000001 /* DailyTrackersTests.swift */,
 			);
 			path = trackthelifts/Tests;
 			sourceTree = "<group>";
@@ -368,6 +372,7 @@
 				7A8000013100000100000001 /* HealthKitWorkoutPolicyTests.swift in Sources */,
 				7A9000113200000100000001 /* PrebuiltRoutineCatalogTests.swift in Sources */,
 				7AA000113300000100000001 /* WorkoutShareSummaryTests.swift in Sources */,
+				7AB000113400000100000001 /* DailyTrackersTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -533,7 +538,7 @@
 			"$(inherited)",
 			"@executable_path/Frameworks",
 		);
-		"MARKETING_VERSION" = "1.0.9";
+		"MARKETING_VERSION" = "2.0.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
@@ -572,7 +577,7 @@
 			"$(inherited)",
 			"@executable_path/Frameworks",
 		);
-		"MARKETING_VERSION" = "1.0.9";
+		"MARKETING_VERSION" = "2.0.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
@@ -601,7 +606,7 @@
 			"@executable_path/Frameworks",
 			"@executable_path/../../Frameworks",
 		);
-		"MARKETING_VERSION" = "1.0.9";
+		"MARKETING_VERSION" = "2.0.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts.Widgets";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SKIP_INSTALL" = YES;
@@ -631,7 +636,7 @@
 			"@executable_path/Frameworks",
 			"@executable_path/../../Frameworks",
 		);
-		"MARKETING_VERSION" = "1.0.9";
+		"MARKETING_VERSION" = "2.0.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts.Widgets";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SKIP_INSTALL" = YES;
@@ -739,7 +744,7 @@
 			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 5.0.0;
+				minimumVersion = 5.115.1;
 			};
 		};
 		7A20000230B0000100000001 /* XCRemoteSwiftPackageReference "SwiftSDK" */ = {
@@ -747,7 +752,7 @@
 			repositoryURL = "https://github.com/TelemetryDeck/SwiftSDK";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.14.1;
+				minimumVersion = 2.14.3;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

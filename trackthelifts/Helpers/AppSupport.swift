@@ -28,7 +28,7 @@ enum AppVersion {
     }
 
     static var displayName: String {
-        "Version \(marketingVersion) (\(buildNumber))"
+        "Version \(marketingVersion)"
     }
 }
 
@@ -45,6 +45,14 @@ enum ReleaseCatalog {
     }
 
     static let releases = [
+        AppRelease(
+            version: "2.0.0",
+            notes: [
+                "New Daily tab (Pro): track your supplements with daily schedules and custom reminders, body weight (manual or Apple Health sync) with weekly averages, and daily hydration with quick-pour logging and 7-day charts.",
+                "Shareable workout and PR cards: generate polished summary cards for Instagram and TikTok right from workout completion or history.",
+                "Settings now lives behind the gear button on your Profile tab to make room for the new Daily tab.",
+            ]
+        ),
         AppRelease(
             version: "1.0.9",
             notes: [

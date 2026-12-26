@@ -74,6 +74,7 @@ struct TrackTheLiftsApp: App {
         let schema = Schema([
             Workout.self, Exercise.self, Bodypart.self,
             ExerciseSet.self, WorkoutTemplate.self, WorkoutTemplateExercise.self,
+            Supplement.self, SupplementLog.self, BodyWeightEntry.self, WaterEntry.self,
         ])
         let preference = CloudSyncPreference.shared
         preference.isStoreMirrored = false

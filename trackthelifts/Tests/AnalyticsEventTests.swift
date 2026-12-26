@@ -30,6 +30,46 @@ final class AnalyticsEventTests: XCTestCase {
             parameters: ["source": "completion", "hasPersonalRecord": "true"]
         )
         assertEvent(.shareCardSaved(style: "midnight"), name: "ShareCard.saved", parameters: ["style": "midnight"])
+        assertEvent(
+            .supplementSaved(source: .preset, hasReminder: true),
+            name: "Supplement.saved",
+            parameters: ["source": "preset", "hasReminder": "true"]
+        )
+        assertEvent(
+            .supplementChecked(surface: .dailyHub),
+            name: "Supplement.checked",
+            parameters: ["surface": "dailyHub"]
+        )
+        assertEvent(
+            .bodyWeightLogged(source: .manual, surface: .trackerDetail, isEdit: false),
+            name: "BodyWeight.logged",
+            parameters: ["source": "manual", "surface": "trackerDetail", "isEdit": "false"]
+        )
+        assertEvent(
+            .bodyWeightHealthSyncToggled(enabled: true),
+            name: "BodyWeight.healthSyncToggled",
+            parameters: ["enabled": "true"]
+        )
+        assertEvent(
+            .bodyWeightHealthSynced(importedCount: 4),
+            name: "BodyWeight.healthSynced",
+            parameters: ["importedCount": "4"]
+        )
+        assertEvent(
+            .bodyWeightReminderToggled(enabled: false),
+            name: "BodyWeight.reminderToggled",
+            parameters: ["enabled": "false"]
+        )
+        assertEvent(
+            .hydrationLogged(source: .quickPour, surface: .dailyHub, goalReached: true),
+            name: "Hydration.logged",
+            parameters: ["source": "quickPour", "surface": "dailyHub", "goalReached": "true"]
+        )
+        assertEvent(
+            .hydrationRemindersToggled(enabled: true),
+            name: "Hydration.remindersToggled",
+            parameters: ["enabled": "true"]
+        )
         assertEvent(.paywallShown(feature: .supersets), name: "Paywall.shown", parameters: ["feature": "supersets"])
         assertEvent(
             .purchaseStarted(packageType: .monthly, isTrial: true),
@@ -84,7 +124,23 @@ final class AnalyticsEventTests: XCTestCase {
         XCTAssertEqual(RoutineAnalyticsSource.edit.rawValue, "edit")
         XCTAssertEqual(ShareCardAnalyticsSource.completion.rawValue, "completion")
         XCTAssertEqual(ShareCardAnalyticsSource.history.rawValue, "history")
-        XCTAssertEqual(AnalyticsProFeature.allRawValues, ["icloudSync", "unlimitedRoutines", "advancedProgress", "effortTracking", "supersets", "accentThemes"])
+        XCTAssertEqual(SupplementAnalyticsSource.preset.rawValue, "preset")
+        XCTAssertEqual(SupplementAnalyticsSource.custom.rawValue, "custom")
+        XCTAssertEqual(SupplementAnalyticsSource.edit.rawValue, "edit")
+        XCTAssertEqual(BodyWeightAnalyticsSource.manual.rawValue, "manual")
+        XCTAssertEqual(BodyWeightAnalyticsSource.appleHealth.rawValue, "appleHealth")
+        XCTAssertEqual(HydrationAnalyticsSource.quickPour.rawValue, "quickPour")
+        XCTAssertEqual(HydrationAnalyticsSource.custom.rawValue, "custom")
+        XCTAssertEqual(DailyTrackerEntrySurface.dailyHub.rawValue, "dailyHub")
+        XCTAssertEqual(DailyTrackerEntrySurface.trackerDetail.rawValue, "trackerDetail")
+        XCTAssertEqual(
+            AnalyticsProFeature.allRawValues,
+            [
+                "icloudSync", "unlimitedRoutines", "advancedProgress",
+                "effortTracking", "supersets", "accentThemes",
+                "supplementTracking", "weightTracking", "hydrationTracking",
+            ]
+        )
     }
 
     func testRevenueCatPackageTypeFallback() {
@@ -139,6 +195,14 @@ final class AnalyticsEventTests: XCTestCase {
             .routineSaved(source: .duplicate),
             .shareCardOpened(source: .history, hasPersonalRecord: false),
             .shareCardSaved(style: "bold"),
+            .supplementSaved(source: .custom, hasReminder: false),
+            .supplementChecked(surface: .trackerDetail),
+            .bodyWeightLogged(source: .manual, surface: .dailyHub, isEdit: true),
+            .bodyWeightHealthSyncToggled(enabled: true),
+            .bodyWeightHealthSynced(importedCount: 2),
+            .bodyWeightReminderToggled(enabled: true),
+            .hydrationLogged(source: .custom, surface: .trackerDetail, goalReached: false),
+            .hydrationRemindersToggled(enabled: false),
             .paywallShown(feature: .advancedProgress),
             .purchaseStarted(packageType: .monthly, isTrial: true),
             .purchaseCompleted(packageType: .lifetime, isTrial: false),

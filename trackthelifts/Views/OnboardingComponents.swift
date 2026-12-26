@@ -850,8 +850,8 @@ struct TrialOnboardingPage: View {
 
     private var detail: String {
         isTrialEligible
-            ? "Unlimited routines, RPE, charts, supersets, and every accent theme. iCloud sync waits until you subscribe so your log stays on this device if you cancel."
-            : "Unlimited routines, RPE, charts, supersets, and themes. iCloud sync is included when you subscribe."
+            ? "Supplements, body weight, hydration, unlimited routines, RPE, charts, supersets, and every accent theme. iCloud sync waits until you subscribe so your log stays on this device if you cancel."
+            : "Supplements, body weight, hydration, unlimited routines, RPE, charts, supersets, and themes. iCloud sync is included when you subscribe."
     }
 
     var body: some View {

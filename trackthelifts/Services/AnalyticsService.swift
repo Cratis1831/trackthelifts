@@ -30,6 +30,27 @@ enum ShareCardAnalyticsSource: String {
     case history
 }
 
+enum SupplementAnalyticsSource: String {
+    case preset
+    case custom
+    case edit
+}
+
+enum BodyWeightAnalyticsSource: String {
+    case manual
+    case appleHealth
+}
+
+enum HydrationAnalyticsSource: String {
+    case quickPour
+    case custom
+}
+
+enum DailyTrackerEntrySurface: String {
+    case dailyHub
+    case trackerDetail
+}
+
 enum AnalyticsPackageType: String {
     case weekly
     case monthly
@@ -65,6 +86,9 @@ enum AnalyticsProFeature: String, CaseIterable {
     case effortTracking
     case supersets
     case accentThemes
+    case supplementTracking
+    case weightTracking
+    case hydrationTracking
 
     init(_ feature: ProFeature) {
         switch feature {
@@ -74,6 +98,9 @@ enum AnalyticsProFeature: String, CaseIterable {
         case .effortTracking: self = .effortTracking
         case .supersets: self = .supersets
         case .accentThemes: self = .accentThemes
+        case .supplementTracking: self = .supplementTracking
+        case .weightTracking: self = .weightTracking
+        case .hydrationTracking: self = .hydrationTracking
         }
     }
 }
@@ -92,6 +119,14 @@ enum AnalyticsEvent {
     case routineSaved(source: RoutineAnalyticsSource)
     case shareCardOpened(source: ShareCardAnalyticsSource, hasPersonalRecord: Bool)
     case shareCardSaved(style: String)
+    case supplementSaved(source: SupplementAnalyticsSource, hasReminder: Bool)
+    case supplementChecked(surface: DailyTrackerEntrySurface)
+    case bodyWeightLogged(source: BodyWeightAnalyticsSource, surface: DailyTrackerEntrySurface, isEdit: Bool)
+    case bodyWeightHealthSyncToggled(enabled: Bool)
+    case bodyWeightHealthSynced(importedCount: Int)
+    case bodyWeightReminderToggled(enabled: Bool)
+    case hydrationLogged(source: HydrationAnalyticsSource, surface: DailyTrackerEntrySurface, goalReached: Bool)
+    case hydrationRemindersToggled(enabled: Bool)
     case paywallShown(feature: AnalyticsProFeature)
     case purchaseStarted(packageType: AnalyticsPackageType, isTrial: Bool)
     case purchaseCompleted(packageType: AnalyticsPackageType, isTrial: Bool)
@@ -111,6 +146,14 @@ enum AnalyticsEvent {
         case .routineSaved: return "Routine.saved"
         case .shareCardOpened: return "ShareCard.opened"
         case .shareCardSaved: return "ShareCard.saved"
+        case .supplementSaved: return "Supplement.saved"
+        case .supplementChecked: return "Supplement.checked"
+        case .bodyWeightLogged: return "BodyWeight.logged"
+        case .bodyWeightHealthSyncToggled: return "BodyWeight.healthSyncToggled"
+        case .bodyWeightHealthSynced: return "BodyWeight.healthSynced"
+        case .bodyWeightReminderToggled: return "BodyWeight.reminderToggled"
+        case .hydrationLogged: return "Hydration.logged"
+        case .hydrationRemindersToggled: return "Hydration.remindersToggled"
         case .paywallShown: return "Paywall.shown"
         case .purchaseStarted: return "Purchase.started"
         case .purchaseCompleted: return "Purchase.completed"
@@ -145,6 +188,30 @@ enum AnalyticsEvent {
             return ["source": source.rawValue, "hasPersonalRecord": hasPersonalRecord.analyticsString]
         case .shareCardSaved(let style):
             return ["style": style]
+        case let .supplementSaved(source, hasReminder):
+            return ["source": source.rawValue, "hasReminder": hasReminder.analyticsString]
+        case .supplementChecked(let surface):
+            return ["surface": surface.rawValue]
+        case let .bodyWeightLogged(source, surface, isEdit):
+            return [
+                "source": source.rawValue,
+                "surface": surface.rawValue,
+                "isEdit": isEdit.analyticsString,
+            ]
+        case .bodyWeightHealthSyncToggled(let enabled):
+            return ["enabled": enabled.analyticsString]
+        case .bodyWeightHealthSynced(let importedCount):
+            return ["importedCount": String(importedCount)]
+        case .bodyWeightReminderToggled(let enabled):
+            return ["enabled": enabled.analyticsString]
+        case let .hydrationLogged(source, surface, goalReached):
+            return [
+                "source": source.rawValue,
+                "surface": surface.rawValue,
+                "goalReached": goalReached.analyticsString,
+            ]
+        case .hydrationRemindersToggled(let enabled):
+            return ["enabled": enabled.analyticsString]
         case .paywallShown(let feature):
             return ["feature": feature.rawValue]
         case let .purchaseStarted(packageType, isTrial),
@@ -169,6 +236,7 @@ enum AnalyticsEvent {
         "fromPage", "skipped", "source", "exerciseCount", "completedSetCount",
         "earnedPersonalRecord", "containsSuperset", "hadLoggedSets", "feature",
         "packageType", "isTrial", "reason", "hasActiveEntitlement", "hasPersonalRecord", "style",
+        "hasReminder", "surface", "isEdit", "enabled", "importedCount", "goalReached",
     ]
 }
 

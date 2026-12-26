@@ -11,7 +11,7 @@ import SwiftUI
 
 struct ContentView: View {
     private enum AppTab: Hashable {
-        case profile, history, createWorkout, exercises, settings
+        case profile, history, createWorkout, exercises, daily
     }
 
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
@@ -19,6 +19,7 @@ struct ContentView: View {
     @Environment(\.requestReview) private var requestReview
     @EnvironmentObject private var revenueCatService: RevenueCatService
     @State private var selectedTab: AppTab = .profile
+    @State private var isSettingsPresented = false
     private var cloudSyncPreference = CloudSyncPreference.shared
     private var whatsNewPreference = WhatsNewPreference.shared
 
@@ -97,7 +98,7 @@ struct ContentView: View {
     private var modernTabView: some View {
         TabView(selection: $selectedTab) {
             Tab("Profile", systemImage: "person", value: .profile) {
-                ProfileView()
+                ProfileView(isSettingsPresented: $isSettingsPresented)
             }
 
             Tab("History", systemImage: "clock", value: .history) {
@@ -112,15 +113,15 @@ struct ContentView: View {
                 ExerciseListView()
             }
 
-            Tab("Settings", systemImage: "gearshape", value: .settings) {
-                SettingsView()
+            Tab("Daily", systemImage: "heart.text.square", value: .daily) {
+                DailyView()
             }
         }
     }
 
     private var legacyTabView: some View {
         TabView(selection: $selectedTab) {
-            ProfileView()
+            ProfileView(isSettingsPresented: $isSettingsPresented)
                 .tabItem {
                     Label("Profile", systemImage: "person")
                 }
@@ -144,11 +145,11 @@ struct ContentView: View {
                 }
                 .tag(AppTab.exercises)
 
-            SettingsView()
+            DailyView()
                 .tabItem {
-                    Label("Settings", systemImage: "gearshape")
+                    Label("Daily", systemImage: "heart.text.square")
                 }
-                .tag(AppTab.settings)
+                .tag(AppTab.daily)
         }
     }
 
@@ -213,7 +214,8 @@ struct ContentView: View {
 
             Button {
                 cloudSyncPreference.hasSeenAnnouncement = true
-                selectedTab = .settings
+                selectedTab = .profile
+                isSettingsPresented = true
             } label: {
                 Text("Open Settings")
                     .font(.system(size: 14, weight: .semibold))
@@ -243,5 +245,6 @@ struct ContentView: View {
         .modelContainer(for: [
             Workout.self, Exercise.self, Bodypart.self,
             ExerciseSet.self, WorkoutTemplate.self, WorkoutTemplateExercise.self,
+            Supplement.self, SupplementLog.self, BodyWeightEntry.self, WaterEntry.self,
         ])
 }
