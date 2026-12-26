@@ -23,10 +23,20 @@ class ThemePreference {
     private(set) var selectedTheme: AppTheme {
         didSet {
             userDefaults.set(selectedTheme.rawValue, forKey: "appTheme")
+            Task { @MainActor in
+                WatchConnectivityManager.shared.syncToWatch()
+            }
         }
     }
 
-    private(set) var hasProAccess = false
+    private(set) var hasProAccess = false {
+        didSet {
+            guard hasProAccess != oldValue else { return }
+            Task { @MainActor in
+                WatchConnectivityManager.shared.syncToWatch()
+            }
+        }
+    }
 
     /// The paid selection is retained while access is inactive, but indigo is the effective Free
     /// theme. This lets a returning subscriber get their prior theme back without rewriting data.

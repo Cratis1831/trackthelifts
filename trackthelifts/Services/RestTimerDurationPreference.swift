@@ -28,6 +28,9 @@ class RestTimerDurationPreference {
     var duration: TimeInterval {
         didSet {
             userDefaults.set(duration, forKey: storageKey)
+            Task { @MainActor in
+                WatchConnectivityManager.shared.syncToWatch()
+            }
         }
     }
 

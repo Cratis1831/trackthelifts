@@ -184,6 +184,9 @@ struct ExerciseSetView: View {
         .onChange(of: WeightUnitPreference.shared.unit) { _, _ in
             loadExerciseSetData()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .watchDidMutateActiveWorkout)) { _ in
+            loadExerciseSetData()
+        }
         .proPaywall(feature: $selectedProFeature)
     }
 
@@ -333,6 +336,7 @@ struct ExerciseSetView: View {
 
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch()
         } catch {
             print("Failed to update exercise set: \(error)")
         }
@@ -345,6 +349,7 @@ struct ExerciseSetView: View {
 
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch()
         } catch {
             print("Failed to update set classification: \(error)")
         }
@@ -362,6 +367,7 @@ struct ExerciseSetView: View {
         exerciseSet.updatedAt = .now
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch()
             Haptics.selection()
         } catch {
             print("Failed to save set intensity: \(error)")
@@ -374,6 +380,7 @@ struct ExerciseSetView: View {
         exerciseSet.updatedAt = .now
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch()
             Haptics.selection()
         } catch {
             print("Failed to clear set intensity: \(error)")
@@ -421,6 +428,7 @@ struct ExerciseSetView: View {
 
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
         } catch {
             print("Failed to toggle completion: \(error)")
         }

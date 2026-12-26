@@ -45,6 +45,9 @@ class WorkoutSessionManager {
     func startWorkout(workoutID: UUID) {
         activeWorkoutID = workoutID
         isWorkoutMinimized = false
+        Task { @MainActor in
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
+        }
     }
     
     func minimizeWorkout() {
@@ -58,6 +61,9 @@ class WorkoutSessionManager {
     func completeWorkout() {
         activeWorkoutID = nil
         isWorkoutMinimized = false
+        Task { @MainActor in
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
+        }
     }
     
     /// Whether there's a genuinely usable active workout — validated against the store, not just

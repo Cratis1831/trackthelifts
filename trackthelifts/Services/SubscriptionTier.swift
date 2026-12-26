@@ -24,6 +24,7 @@ enum SubscriptionTier: String, CaseIterable, Identifiable {
                 "Automatic rest timer",
                 "Basic PR detection and celebrations",
                 "Basic progress dashboard",
+                "Apple Watch companion app & rest timer",
                 "Pounds/kilograms, reminders, and CSV export",
             ]
         case .pro:

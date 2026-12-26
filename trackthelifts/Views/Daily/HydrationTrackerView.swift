@@ -506,6 +506,7 @@ struct HydrationTrackerView: View {
         let entry = WaterEntry(date: Date(), amountML: amountML, label: label)
         modelContext.insert(entry)
         try? modelContext.save()
+        WatchConnectivityManager.shared.syncToWatch()
 
         AnalyticsService.track(
             .hydrationLogged(source: source, surface: .trackerDetail, goalReached: reachedGoalNow)
@@ -522,5 +523,6 @@ struct HydrationTrackerView: View {
         Haptics.impact(.light)
         modelContext.delete(entry)
         try? modelContext.save()
+        WatchConnectivityManager.shared.syncToWatch()
     }
 }

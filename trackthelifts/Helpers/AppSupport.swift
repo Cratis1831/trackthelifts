@@ -16,6 +16,10 @@ enum AppLinks {
     static let appStoreReview = URL(string: "https://apps.apple.com/app/id6751346666?action=write-review")
 
     static let shareMessage = "Build strength and track every lift with ForgeLyte Lift: \(website.absoluteString)"
+
+    /// Opens Apple's companion Watch app on iPhone so users with a paired Apple Watch can
+    /// install ForgeLyte Lift on their wrist in one tap.
+    static let appleWatchApp = URL(string: "itms-watchs://")!
 }
 
 enum AppVersion {
@@ -45,6 +49,14 @@ enum ReleaseCatalog {
     }
 
     static let releases = [
+        AppRelease(
+            version: "2.1.0",
+            notes: [
+                "New Apple Watch app: start workouts from your routines or mirror an active iPhone session, log sets quickly with Digital Crown controls, run automatic rest timers with haptics, and track live Heart Rate & Calories with Apple Health.",
+                "Watch Face Complications & Smart Stack widget: glance at active workout progress or your running rest timer right from your watch face.",
+                "Pro on Apple Watch: your chosen accent theme, RPE/RIR effort logging, supersets, plus 1-tap Hydration quick-pours and Supplement check-offs.",
+            ]
+        ),
         AppRelease(
             version: "2.0.0",
             notes: [

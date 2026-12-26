@@ -1,0 +1,731 @@
+//
+//  WatchStore.swift
+//  TrackTheLiftsWatch
+//
+
+import Foundation
+import SwiftUI
+import WatchConnectivity
+import WatchKit
+import WidgetKit
+
+struct WatchCompletionSummary: Equatable, Identifiable {
+    let id = UUID()
+    let title: String
+    let duration: TimeInterval
+    let completedSets: Int
+    let totalVolume: Double
+    let unitLabel: String
+    let averageHeartRate: Double?
+    let activeCalories: Double
+}
+
+/// Single source of truth for the watchOS app.
+/// Manages WatchConnectivity sync with iPhone, active workout state (both mirrored and
+/// standalone), automatic rest timer with haptics, Pro Daily quick-actions, and Widget state.
+@Observable
+@MainActor
+final class WatchStore: NSObject {
+    static let shared = WatchStore()
+
+    // MARK: - Synced State from iPhone
+
+    private(set) var entitlements: WatchEntitlements = .free
+    private(set) var preferences: WatchPreferences = .default
+    private(set) var routines: [WatchRoutineSummary] = []
+    private(set) var exercises: [WatchExerciseItem] = WatchStore.fallbackExercises
+    private(set) var daily: WatchDailySnapshot?
+    private(set) var isPhoneReachable = false
+
+    // MARK: - Active Workout & Rest Timer
+
+    private(set) var activeWorkout: WatchWorkoutState?
+    var selectedSetID: UUID?
+    private(set) var restTimer: WatchRestTimerState?
+    var isRestTimerOverlayPresented = false
+    var completionSummary: WatchCompletionSummary?
+    var requestedTab: WatchHomeTab = .lift
+
+    enum WatchHomeTab: Hashable {
+        case lift
+        case daily
+    }
+
+    // MARK: - Private Storage
+
+    @ObservationIgnored
+    private let snapshotStorageKey = "watchCachedSnapshotData"
+    @ObservationIgnored
+    private let localWorkoutStorageKey = "watchActiveWorkoutData"
+    @ObservationIgnored
+    private var session: WCSession?
+    @ObservationIgnored
+    private var restTimerCompletionTask: Task<Void, Never>?
+
+    private override init() {
+        super.init()
+        loadCachedState()
+        activateConnectivity()
+        publishWidgetState()
+    }
+
+    // MARK: - Computed Theme & Access Helpers
+
+    var effectiveAccentThemeRaw: String {
+        preferences.effectiveAccentThemeRaw(entitlements: entitlements)
+    }
+
+    var accentColor: Color {
+        WatchDesign.accentColor(for: effectiveAccentThemeRaw)
+    }
+
+    var onAccentColor: Color {
+        WatchDesign.contrastingForeground(for: effectiveAccentThemeRaw)
+    }
+
+    var effectiveIntensityModeRaw: String {
+        preferences.effectiveIntensityModeRaw(entitlements: entitlements)
+    }
+
+    var selectedSet: WatchSetSnapshot? {
+        guard let workout = activeWorkout else { return nil }
+        if let selectedSetID, let match = workout.sets.first(where: { $0.id == selectedSetID }) {
+            return match
+        }
+        return workout.firstIncompleteSetID().flatMap { id in
+            workout.sets.first(where: { $0.id == id })
+        } ?? workout.sets.first
+    }
+
+    var currentExerciseGroup: WatchWorkoutState.ExerciseGroup? {
+        guard let workout = activeWorkout else { return nil }
+        if let current = selectedSet {
+            return workout.exerciseGroups.first(where: { $0.exerciseName == current.exerciseName })
+        }
+        return workout.exerciseGroups.first
+    }
+
+    // MARK: - Connectivity
+
+    private func activateConnectivity() {
+        guard WCSession.isSupported() else { return }
+        let wc = WCSession.default
+        wc.delegate = self
+        wc.activate()
+        self.session = wc
+    }
+
+    func requestSyncFromPhone() {
+        sendCommand(.requestSync, durable: false)
+    }
+
+    private func sendCommand(_ command: WatchCommand, durable: Bool = true) {
+        guard let session, session.activationState == .activated else { return }
+        let envelope = WatchCommandEnvelope(command: command)
+        guard let payload = envelope.encodedDictionary() else { return }
+
+        if session.isReachable {
+            session.sendMessage(payload, replyHandler: nil) { [weak self] _ in
+                if durable {
+                    self?.session?.transferUserInfo(payload)
+                }
+            }
+        } else if durable {
+            session.transferUserInfo(payload)
+        }
+    }
+
+    // MARK: - Workout Lifecycle
+
+    func startRoutine(_ routine: WatchRoutineSummary) {
+        let workout = WatchWorkoutState.fromRoutine(
+            routine,
+            supersetsEnabled: entitlements.canUseSupersets
+        )
+        activeWorkout = workout
+        selectedSetID = workout.firstIncompleteSetID()
+        completionSummary = nil
+        persistLocalWorkout()
+        publishWidgetState()
+        playHaptic(.start)
+
+        sendCommand(.startWorkout(workout: workout))
+        Task {
+            await WatchWorkoutHealthManager.shared.startSessionIfAuthorized(
+                workoutID: workout.id,
+                title: workout.title,
+                startDate: workout.startedAt
+            )
+        }
+    }
+
+    func startEmptyWorkout(title: String = "Quick Workout") {
+        let now = Date()
+        let workout = WatchWorkoutState(
+            id: UUID(),
+            title: title,
+            startedAt: now,
+            updatedAt: now,
+            sets: [],
+            isMirroredFromPhone: false
+        )
+        activeWorkout = workout
+        selectedSetID = nil
+        completionSummary = nil
+        persistLocalWorkout()
+        publishWidgetState()
+        playHaptic(.start)
+
+        sendCommand(.startWorkout(workout: workout))
+        Task {
+            await WatchWorkoutHealthManager.shared.startSessionIfAuthorized(
+                workoutID: workout.id,
+                title: workout.title,
+                startDate: workout.startedAt
+            )
+        }
+    }
+
+    func addExercise(_ exercise: WatchExerciseItem) {
+        guard var workout = activeWorkout else { return }
+
+        let nextExerciseOrder = (workout.sets.map(\.exerciseOrder).max() ?? -1) + 1
+        let defaultReps = 10
+        let defaultWeight: Double = preferences.isKilograms ? 20 : 45
+
+        let firstSet = WatchSetSnapshot(
+            id: UUID(),
+            exerciseID: exercise.id,
+            exerciseName: exercise.name,
+            order: 0,
+            exerciseOrder: nextExerciseOrder,
+            weight: defaultWeight,
+            reps: defaultReps,
+            isCompleted: false,
+            setTypeRaw: "working",
+            intensityMetricRaw: nil,
+            intensityValue: nil,
+            supersetGroupID: nil,
+            previousSummary: nil
+        )
+
+        workout.sets.append(firstSet)
+        workout.updatedAt = .now
+        activeWorkout = workout
+        selectedSetID = firstSet.id
+        persistLocalWorkout()
+        publishWidgetState()
+        playHaptic(.click)
+
+        sendCommand(.addExercise(workoutID: workout.id, set: firstSet))
+    }
+
+    func addSetToCurrentExercise() {
+        guard var workout = activeWorkout,
+              let group = currentExerciseGroup,
+              let lastSet = group.sets.last else { return }
+
+        let newSet = WatchSetSnapshot(
+            id: UUID(),
+            exerciseID: lastSet.exerciseID,
+            exerciseName: lastSet.exerciseName,
+            order: lastSet.order + 1,
+            exerciseOrder: lastSet.exerciseOrder,
+            weight: lastSet.weight,
+            reps: lastSet.reps,
+            isCompleted: false,
+            setTypeRaw: "working",
+            intensityMetricRaw: nil,
+            intensityValue: nil,
+            supersetGroupID: entitlements.canUseSupersets ? lastSet.supersetGroupID : nil,
+            previousSummary: nil
+        )
+
+        workout.sets.append(newSet)
+        workout.updatedAt = .now
+        activeWorkout = workout
+        selectedSetID = newSet.id
+        persistLocalWorkout()
+        publishWidgetState()
+        playHaptic(.click)
+
+        sendCommand(.addSet(workoutID: workout.id, set: newSet))
+    }
+
+    func selectExerciseGroup(_ group: WatchWorkoutState.ExerciseGroup) {
+        if let nextIncomplete = group.sets.first(where: { !$0.isCompleted }) {
+            selectedSetID = nextIncomplete.id
+        } else {
+            selectedSetID = group.sets.last?.id
+        }
+        publishWidgetState()
+        playHaptic(.click)
+    }
+
+    // MARK: - Fast Mid-Set Mutations
+
+    func updateWeight(for setID: UUID, weight: Double) {
+        mutateSet(id: setID) { set in
+            set.weight = max(0, (weight * 10).rounded() / 10)
+        }
+    }
+
+    func adjustWeight(for setID: UUID, delta: Double) {
+        guard let current = activeWorkout?.sets.first(where: { $0.id == setID }) else { return }
+        updateWeight(for: setID, weight: current.weight + delta)
+    }
+
+    func updateReps(for setID: UUID, reps: Int) {
+        mutateSet(id: setID) { set in
+            set.reps = max(0, min(reps, 999))
+        }
+    }
+
+    func adjustReps(for setID: UUID, delta: Int) {
+        guard let current = activeWorkout?.sets.first(where: { $0.id == setID }) else { return }
+        updateReps(for: setID, reps: current.reps + delta)
+    }
+
+    func cycleSetType(for setID: UUID) {
+        mutateSet(id: setID) { set in
+            switch set.setTypeRaw {
+            case "working": set.setTypeRaw = "warmup"
+            case "warmup": set.setTypeRaw = "failure"
+            default: set.setTypeRaw = "working"
+            }
+        }
+        playHaptic(.click)
+    }
+
+    func setIntensity(for setID: UUID, metricRaw: String?, value: Double?) {
+        guard entitlements.canUseEffortTracking else { return }
+        mutateSet(id: setID) { set in
+            set.intensityMetricRaw = value == nil ? nil : metricRaw
+            set.intensityValue = value
+        }
+        playHaptic(.click)
+    }
+
+    func toggleCompleteSet(_ setID: UUID) {
+        guard var workout = activeWorkout,
+              let index = workout.sets.firstIndex(where: { $0.id == setID }) else { return }
+
+        var set = workout.sets[index]
+        let becomingCompleted = !set.isCompleted
+
+        // If the user hits Complete Set with 0 reps on a quick workout, default to 1 rep
+        // rather than blocking them mid-set — or require >= 1 rep if reps > 0 already.
+        if becomingCompleted && set.reps == 0 {
+            set.reps = 1
+        }
+
+        set.isCompleted = becomingCompleted
+        workout.sets[index] = set
+        workout.updatedAt = .now
+        activeWorkout = workout
+        persistLocalWorkout()
+
+        let update = WatchSetUpdate(
+            setID: set.id,
+            exerciseID: set.exerciseID,
+            exerciseName: set.exerciseName,
+            order: set.order,
+            exerciseOrder: set.exerciseOrder,
+            weight: set.weight,
+            reps: set.reps,
+            isCompleted: set.isCompleted,
+            setTypeRaw: set.setTypeRaw,
+            intensityMetricRaw: set.intensityMetricRaw,
+            intensityValue: set.intensityValue,
+            supersetGroupID: set.supersetGroupID
+        )
+        sendCommand(.updateSet(workoutID: workout.id, update: update))
+
+        if becomingCompleted {
+            playHaptic(.success)
+            startRestTimer(exerciseName: set.exerciseName)
+            if let nextID = workout.nextSetID(
+                after: set.id,
+                supersetsEnabled: entitlements.canUseSupersets
+            ) {
+                selectedSetID = nextID
+            }
+        } else {
+            playHaptic(.click)
+        }
+
+        publishWidgetState()
+    }
+
+    private func mutateSet(id: UUID, _ transform: (inout WatchSetSnapshot) -> Void) {
+        guard var workout = activeWorkout,
+              let index = workout.sets.firstIndex(where: { $0.id == id }) else { return }
+
+        var set = workout.sets[index]
+        transform(&set)
+        workout.sets[index] = set
+        workout.updatedAt = .now
+        activeWorkout = workout
+        persistLocalWorkout()
+
+        let update = WatchSetUpdate(
+            setID: set.id,
+            exerciseID: set.exerciseID,
+            exerciseName: set.exerciseName,
+            order: set.order,
+            exerciseOrder: set.exerciseOrder,
+            weight: set.weight,
+            reps: set.reps,
+            isCompleted: set.isCompleted,
+            setTypeRaw: set.setTypeRaw,
+            intensityMetricRaw: set.intensityMetricRaw,
+            intensityValue: set.intensityValue,
+            supersetGroupID: set.supersetGroupID
+        )
+        sendCommand(.updateSet(workoutID: workout.id, update: update))
+    }
+
+    func finishWorkout() async {
+        guard let workout = activeWorkout else { return }
+        let completedAt = Date()
+        let healthSummary = await WatchWorkoutHealthManager.shared.finishSession(endDate: completedAt)
+
+        cancelRestTimer(syncToPhone: false)
+
+        let summary = WatchCompletionSummary(
+            title: workout.title,
+            duration: max(1, completedAt.timeIntervalSince(workout.startedAt)),
+            completedSets: workout.completedSetCount,
+            totalVolume: workout.totalVolume,
+            unitLabel: preferences.weightUnitLabel,
+            averageHeartRate: healthSummary.averageHeartRate,
+            activeCalories: healthSummary.activeCalories
+        )
+
+        activeWorkout = nil
+        selectedSetID = nil
+        completionSummary = summary
+        persistLocalWorkout()
+        publishWidgetState()
+        playHaptic(.success)
+
+        sendCommand(.finishWorkout(
+            workout: workout,
+            completedAt: completedAt,
+            healthKitWorkoutUUID: healthSummary.healthKitWorkoutUUID
+        ))
+    }
+
+    func cancelWorkout() {
+        guard let workout = activeWorkout else { return }
+        WatchWorkoutHealthManager.shared.discardSession()
+        cancelRestTimer(syncToPhone: false)
+        activeWorkout = nil
+        selectedSetID = nil
+        persistLocalWorkout()
+        publishWidgetState()
+        playHaptic(.stop)
+
+        sendCommand(.cancelWorkout(workoutID: workout.id))
+    }
+
+    func dismissCompletionSummary() {
+        completionSummary = nil
+    }
+
+    // MARK: - Rest Timer
+
+    func startRestTimer(duration: TimeInterval? = nil, exerciseName: String) {
+        let total = max(10, duration ?? preferences.restTimerDurationSeconds)
+        let endDate = Date().addingTimeInterval(total)
+        restTimer = WatchRestTimerState(
+            endDate: endDate,
+            exerciseName: exerciseName,
+            totalDuration: total
+        )
+        isRestTimerOverlayPresented = true
+        scheduleRestTimerCompletionHaptic(for: endDate)
+        publishWidgetState()
+        sendCommand(.startRestTimer(endDate: endDate, exerciseName: exerciseName, duration: total))
+    }
+
+    func adjustRestTimer(deltaSeconds: TimeInterval) {
+        guard var timer = restTimer else { return }
+        let newEnd = max(Date().addingTimeInterval(5), timer.endDate.addingTimeInterval(deltaSeconds))
+        timer.endDate = newEnd
+        if deltaSeconds > 0 {
+            timer.totalDuration = max(timer.totalDuration, newEnd.timeIntervalSinceNow)
+        }
+        restTimer = timer
+        scheduleRestTimerCompletionHaptic(for: newEnd)
+        publishWidgetState()
+        playHaptic(.click)
+        sendCommand(.adjustRestTimer(endDate: newEnd))
+    }
+
+    func cancelRestTimer(syncToPhone: Bool = true) {
+        restTimerCompletionTask?.cancel()
+        restTimerCompletionTask = nil
+        restTimer = nil
+        isRestTimerOverlayPresented = false
+        publishWidgetState()
+        if syncToPhone {
+            playHaptic(.click)
+            sendCommand(.cancelRestTimer)
+        }
+    }
+
+    private func scheduleRestTimerCompletionHaptic(for endDate: Date) {
+        restTimerCompletionTask?.cancel()
+        let remaining = endDate.timeIntervalSinceNow
+        guard remaining > 0 else {
+            restTimer = nil
+            isRestTimerOverlayPresented = false
+            return
+        }
+
+        restTimerCompletionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(remaining))
+            guard !Task.isCancelled, let self else { return }
+            if self.preferences.timerHapticsEnabled {
+                self.playHaptic(.notification)
+            }
+            self.restTimer = nil
+            self.isRestTimerOverlayPresented = false
+            self.publishWidgetState()
+        }
+    }
+
+    // MARK: - Pro Daily Quick-Actions
+
+    func logWater(amountML: Double) {
+        guard entitlements.canUseHydrationTracking, amountML > 0 else { return }
+        let now = Date()
+        let entryID = UUID()
+
+        if var currentDaily = daily {
+            currentDaily.todayWaterML += amountML
+            daily = currentDaily
+        } else {
+            daily = WatchDailySnapshot(
+                dayKey: Self.dayKey(from: now),
+                todayWaterML: amountML,
+                dailyWaterGoalML: preferences.dailyWaterGoalML,
+                waterUnitRaw: preferences.waterUnitRaw,
+                supplements: []
+            )
+        }
+
+        publishWidgetState()
+        playHaptic(.success)
+        sendCommand(.logWater(entryID: entryID, amountML: amountML, date: now))
+    }
+
+    func toggleSupplement(id: UUID) {
+        guard entitlements.canUseSupplementTracking, var currentDaily = daily else { return }
+        guard let index = currentDaily.supplements.firstIndex(where: { $0.id == id }) else { return }
+
+        let newValue = !currentDaily.supplements[index].isTakenToday
+        currentDaily.supplements[index].isTakenToday = newValue
+        daily = currentDaily
+
+        publishWidgetState()
+        playHaptic(newValue ? .success : .click)
+        sendCommand(.toggleSupplement(supplementID: id, date: Date(), isTaken: newValue))
+    }
+
+    // MARK: - Applying Snapshots from iPhone
+
+    private func applyIncomingSnapshot(_ snapshot: WatchSyncSnapshot) {
+        entitlements = snapshot.entitlements
+        preferences = snapshot.preferences
+        routines = snapshot.routines
+        if !snapshot.exercises.isEmpty {
+            exercises = snapshot.exercises
+        }
+        daily = snapshot.entitlements.hasAnyDailyAccess ? snapshot.daily : nil
+
+        // Reconcile active workout:
+        // - If Phone has an active workout, adopt it (unless Watch has a newer local edit on the same workout).
+        // - If Phone has NO active workout and our workout was mirrored from Phone, clear it.
+        // - If Watch started a standalone workout offline (`!isMirroredFromPhone`), keep it until finished.
+        if let phoneWorkout = snapshot.activeWorkout {
+            if let local = activeWorkout, local.id == phoneWorkout.id, local.updatedAt > phoneWorkout.updatedAt {
+                // Keep Watch's slightly fresher local state
+            } else {
+                let wasNil = activeWorkout == nil
+                activeWorkout = phoneWorkout
+                if selectedSetID == nil || !phoneWorkout.sets.contains(where: { $0.id == selectedSetID }) {
+                    selectedSetID = phoneWorkout.firstIncompleteSetID()
+                }
+                if wasNil {
+                    Task {
+                        await WatchWorkoutHealthManager.shared.startSessionIfAuthorized(
+                            workoutID: phoneWorkout.id,
+                            title: phoneWorkout.title,
+                            startDate: phoneWorkout.startedAt
+                        )
+                    }
+                }
+            }
+        } else if let local = activeWorkout, local.isMirroredFromPhone {
+            WatchWorkoutHealthManager.shared.discardSession()
+            activeWorkout = nil
+            selectedSetID = nil
+        }
+
+        // Reconcile rest timer from Phone
+        if let phoneTimer = snapshot.restTimer, phoneTimer.isRunning {
+            let differs = restTimer == nil || abs((restTimer?.endDate.timeIntervalSince(phoneTimer.endDate) ?? 99)) > 1.5
+            if differs {
+                restTimer = phoneTimer
+                scheduleRestTimerCompletionHaptic(for: phoneTimer.endDate)
+            }
+        } else if snapshot.restTimer == nil, activeWorkout?.isMirroredFromPhone == true {
+            restTimerCompletionTask?.cancel()
+            restTimer = nil
+            isRestTimerOverlayPresented = false
+        }
+
+        persistSnapshot(snapshot)
+        persistLocalWorkout()
+        publishWidgetState()
+    }
+
+    // MARK: - Persistence & Widget Bridge
+
+    private func persistSnapshot(_ snapshot: WatchSyncSnapshot) {
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(data, forKey: snapshotStorageKey)
+        }
+    }
+
+    private func persistLocalWorkout() {
+        if let activeWorkout, let data = try? JSONEncoder().encode(activeWorkout) {
+            UserDefaults.standard.set(data, forKey: localWorkoutStorageKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: localWorkoutStorageKey)
+        }
+    }
+
+    private func loadCachedState() {
+        if let data = UserDefaults.standard.data(forKey: snapshotStorageKey),
+           let cached = try? JSONDecoder().decode(WatchSyncSnapshot.self, from: data) {
+            entitlements = cached.entitlements
+            preferences = cached.preferences
+            routines = cached.routines
+            if !cached.exercises.isEmpty {
+                exercises = cached.exercises
+            }
+            daily = cached.entitlements.hasAnyDailyAccess ? cached.daily : nil
+        }
+
+        if let workoutData = UserDefaults.standard.data(forKey: localWorkoutStorageKey),
+           let cachedWorkout = try? JSONDecoder().decode(WatchWorkoutState.self, from: workoutData) {
+            activeWorkout = cachedWorkout
+            selectedSetID = cachedWorkout.firstIncompleteSetID()
+        }
+    }
+
+    private func publishWidgetState() {
+        let state = WatchWidgetSharedState(
+            accentThemeRaw: effectiveAccentThemeRaw,
+            isPro: entitlements.isPro,
+            isWorkoutActive: activeWorkout != nil,
+            activeWorkoutTitle: activeWorkout?.title,
+            currentExerciseName: currentExerciseGroup?.exerciseName,
+            completedSets: activeWorkout?.completedSetCount ?? 0,
+            totalSets: activeWorkout?.totalSetCount ?? 0,
+            restTimerEndDate: restTimer?.isRunning == true ? restTimer?.endDate : nil,
+            restTimerDuration: restTimer?.isRunning == true ? restTimer?.totalDuration : nil,
+            todayWaterML: entitlements.canUseHydrationTracking ? daily?.todayWaterML : nil,
+            dailyWaterGoalML: entitlements.canUseHydrationTracking ? (daily?.dailyWaterGoalML ?? preferences.dailyWaterGoalML) : nil,
+            waterUnitRaw: daily?.waterUnitRaw ?? preferences.waterUnitRaw,
+            supplementsTaken: entitlements.canUseSupplementTracking ? daily?.supplementsTakenCount : nil,
+            supplementsTotal: entitlements.canUseSupplementTracking ? daily?.supplements.count : nil,
+            updatedAt: .now
+        )
+        state.saveToSharedDefaults()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private func playHaptic(_ type: WKHapticType) {
+        WKInterfaceDevice.current().play(type)
+    }
+
+    private static func dayKey(from date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    /// Compact gym-essentials fallback catalog so a first-time Watch user can start logging
+    /// immediately even before syncing with iPhone.
+    static let fallbackExercises: [WatchExerciseItem] = [
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000001")!, name: "Bench Press", categoryRaw: "barbell", bodypartName: "Chest"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000002")!, name: "Incline Dumbbell Press", categoryRaw: "dumbbell", bodypartName: "Chest"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000003")!, name: "Squat", categoryRaw: "barbell", bodypartName: "Legs"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000004")!, name: "Deadlift", categoryRaw: "barbell", bodypartName: "Back"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000005")!, name: "Overhead Press", categoryRaw: "barbell", bodypartName: "Shoulders"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000006")!, name: "Barbell Row", categoryRaw: "barbell", bodypartName: "Back"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000007")!, name: "Pull-Up", categoryRaw: "bodyweight", bodypartName: "Back"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000008")!, name: "Lat Pulldown", categoryRaw: "cable", bodypartName: "Back"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000009")!, name: "Lateral Raise", categoryRaw: "dumbbell", bodypartName: "Shoulders"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000010")!, name: "Dumbbell Curl", categoryRaw: "dumbbell", bodypartName: "Biceps"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000011")!, name: "Tricep Pushdown", categoryRaw: "cable", bodypartName: "Triceps"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000012")!, name: "Leg Press", categoryRaw: "machine", bodypartName: "Legs"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000013")!, name: "Romanian Deadlift", categoryRaw: "barbell", bodypartName: "Legs"),
+        WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000014")!, name: "Cable Row", categoryRaw: "cable", bodypartName: "Back"),
+    ]
+}
+
+// MARK: - WCSessionDelegate
+
+extension WatchStore: WCSessionDelegate {
+    nonisolated func session(
+        _ session: WCSession,
+        activationDidCompleteWith activationState: WCSessionActivationState,
+        error: Error?
+    ) {
+        if let error {
+            print("Watch WCSession activation failed: \(error)")
+        }
+        let receivedContext = session.receivedApplicationContext
+        let reachable = session.isReachable
+        Task { @MainActor in
+            self.isPhoneReachable = reachable
+            if let snapshot = WatchSyncSnapshot.decode(from: receivedContext) {
+                self.applyIncomingSnapshot(snapshot)
+            }
+            if activationState == .activated {
+                self.requestSyncFromPhone()
+            }
+        }
+    }
+
+    nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+        let reachable = session.isReachable
+        Task { @MainActor in
+            self.isPhoneReachable = reachable
+            if reachable {
+                self.requestSyncFromPhone()
+            }
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        guard let snapshot = WatchSyncSnapshot.decode(from: applicationContext) else { return }
+        Task { @MainActor in
+            self.applyIncomingSnapshot(snapshot)
+        }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        guard let snapshot = WatchSyncSnapshot.decode(from: message) else { return }
+        Task { @MainActor in
+            self.applyIncomingSnapshot(snapshot)
+        }
+    }
+}

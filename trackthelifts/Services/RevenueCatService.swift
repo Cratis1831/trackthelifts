@@ -40,6 +40,7 @@ class RevenueCatService: ObservableObject {
             persistDebugTierOverride()
             synchronizeThemeAccess()
             CloudSyncPreference.shared.cachedHasPro = canAccess(.icloudSync)
+            WatchConnectivityManager.shared.syncToWatch()
         }
     }
     #endif
@@ -364,6 +365,7 @@ class RevenueCatService: ObservableObject {
         }
 
         synchronizeThemeAccess()
+        WatchConnectivityManager.shared.syncToWatch()
 
         // Snapshot paid-Pro access (not trial) so the next launch does not open CloudKit
         // for a trial that might be cancelled. See `ProFeature.isIncludedInFreeTrial`.

@@ -40,7 +40,9 @@ struct SettingsView: View {
     private var cloudSyncPreference = CloudSyncPreference.shared
     private var healthKitPreference = HealthKitPreference.shared
     private var dailyPreferences = DailyTrackerPreferences.shared
+    private var watchCompanionStatus = WatchCompanionStatus.shared
     @State private var iCloudAccountAvailable = true
+    @State private var didJustSyncWatch = false
 
     // Shared card/typography constants so every section reads as one system.
     private let cardBorder = Color.appBorder
@@ -319,6 +321,10 @@ struct SettingsView: View {
                 if HealthKitWorkoutService.shared.isHealthDataAvailable {
                     rowDivider
                     appleHealthRow
+                }
+                if watchCompanionStatus.isSupported {
+                    rowDivider
+                    appleWatchRow
                 }
                 rowDivider
                 resetOnboardingRow
@@ -748,6 +754,97 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var appleWatchRow: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                IconTile(color: .appAccent) {
+                    Image(systemName: "applewatch")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.onAppAccent)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Apple Watch")
+                        .font(.system(size: 16))
+                        .foregroundColor(.appTextPrimary)
+
+                    Text(appleWatchStatusSubtitle)
+                        .font(.system(size: 12))
+                        .foregroundColor(secondaryText)
+                }
+
+                Spacer(minLength: 8)
+
+                if watchCompanionStatus.isPaired {
+                    if watchCompanionStatus.isWatchAppInstalled {
+                        Button {
+                            Haptics.selection()
+                            WatchConnectivityManager.shared.syncToWatch(immediate: true)
+                            didJustSyncWatch = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                                didJustSyncWatch = false
+                            }
+                        } label: {
+                            Text(didJustSyncWatch ? "Synced" : "Sync Now")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(.appAccent)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.appElevatedSurface)
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .strokeBorder(Color.appBorder, lineWidth: 1)
+                                }
+                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        Button {
+                            Haptics.selection()
+                            watchCompanionStatus.hasSeenAnnouncement = true
+                            openURL(AppLinks.appleWatchApp)
+                        } label: {
+                            Text("Install")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(.onAppAccent)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Color.appAccent)
+                                .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
+            Text(appleWatchDetailCopy)
+                .font(.system(size: 13))
+                .foregroundColor(secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var appleWatchStatusSubtitle: String {
+        if !watchCompanionStatus.isPaired {
+            return "Companion app included"
+        }
+        if !watchCompanionStatus.isWatchAppInstalled {
+            return "Ready to install"
+        }
+        return watchCompanionStatus.isReachable ? "Connected" : "Installed"
+    }
+
+    private var appleWatchDetailCopy: String {
+        if !watchCompanionStatus.isPaired {
+            return "Pair an Apple Watch to log sets, run automatic rest timers, and track live heart rate from your wrist."
+        }
+        if !watchCompanionStatus.isWatchAppInstalled {
+            return "Tap Install to open the Watch app on your iPhone and add ForgeLyte Lift to your Apple Watch."
+        }
+        return "Routines, active workouts, rest timers, and Pro quick-loggers sync automatically with your Apple Watch."
     }
 
     private var appleHealthWeightBinding: Binding<Bool> {

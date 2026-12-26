@@ -116,6 +116,9 @@ class RestTimerManager {
         liveActivityStartDate = Date()
         scheduleCompletionNotification()
         startLiveActivity(exerciseName: exerciseName)
+        Task { @MainActor in
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
+        }
     }
 
     func addTime(_ seconds: TimeInterval) {
@@ -124,6 +127,9 @@ class RestTimerManager {
         completionHandled = false
         scheduleCompletionNotification()
         updateLiveActivity()
+        Task { @MainActor in
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
+        }
     }
 
     /// Reduces the remaining rest time, clamped so the countdown never drops into the past (i.e.
@@ -135,11 +141,47 @@ class RestTimerManager {
         completionHandled = false
         scheduleCompletionNotification()
         updateLiveActivity()
+        Task { @MainActor in
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
+        }
     }
 
     func cancel() {
         endDate = nil
         activeExerciseName = nil
+        clearPendingNotification()
+        endLiveActivity()
+        Task { @MainActor in
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
+        }
+    }
+
+    // MARK: - Watch Sync Receivers (No Echo)
+
+    func syncFromWatchStart(endDate: Date, exerciseName: String) {
+        guard endDate > Date() else { return }
+        self.endDate = endDate
+        self.activeExerciseName = exerciseName
+        self.completionHandled = false
+        self.liveActivityStartDate = Date()
+        scheduleCompletionNotification()
+        startLiveActivity(exerciseName: exerciseName)
+    }
+
+    func syncFromWatchAdjust(endDate: Date) {
+        guard endDate > Date() else {
+            syncFromWatchCancel()
+            return
+        }
+        self.endDate = endDate
+        self.completionHandled = false
+        scheduleCompletionNotification()
+        updateLiveActivity()
+    }
+
+    func syncFromWatchCancel() {
+        self.endDate = nil
+        self.activeExerciseName = nil
         clearPendingNotification()
         endLiveActivity()
     }

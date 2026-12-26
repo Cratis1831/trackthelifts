@@ -508,6 +508,7 @@ struct DailyView: View {
         }
         supplement.updatedAt = .now
         try? modelContext.save()
+        WatchConnectivityManager.shared.syncToWatch()
     }
 
     private func addWater(amountML: Double, label: String) {
@@ -516,6 +517,7 @@ struct DailyView: View {
         let entry = WaterEntry(date: Date(), amountML: amountML, label: label)
         modelContext.insert(entry)
         try? modelContext.save()
+        WatchConnectivityManager.shared.syncToWatch()
 
         AnalyticsService.track(
             .hydrationLogged(source: .quickPour, surface: .dailyHub, goalReached: reachedGoalNow)

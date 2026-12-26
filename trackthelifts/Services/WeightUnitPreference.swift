@@ -16,6 +16,9 @@ class WeightUnitPreference {
     var unit: WeightUnit {
         didSet {
             userDefaults.set(unit.rawValue, forKey: "weightUnit")
+            Task { @MainActor in
+                WatchConnectivityManager.shared.syncToWatch()
+            }
         }
     }
 
