@@ -909,6 +909,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TrackTheLiftsWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ForgeLyte Lift";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.ashkansdev.track-the-lifts";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -941,6 +942,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TrackTheLiftsWatch/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ForgeLyte Lift";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.ashkansdev.track-the-lifts";
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -65,7 +65,13 @@ final class WatchStore: NSObject {
     private override init() {
         super.init()
         loadCachedState()
+        #if DEBUG
+        if !applyScreenshotScenarioIfNeeded() {
+            activateConnectivity()
+        }
+        #else
         activateConnectivity()
+        #endif
         publishWidgetState()
     }
 
@@ -618,6 +624,10 @@ final class WatchStore: NSObject {
                 exercises = cached.exercises
             }
             daily = cached.entitlements.hasAnyDailyAccess ? cached.daily : nil
+            if let cachedTimer = cached.restTimer, cachedTimer.isRunning {
+                restTimer = cachedTimer
+                scheduleRestTimerCompletionHaptic(for: cachedTimer.endDate)
+            }
         }
 
         if let workoutData = UserDefaults.standard.data(forKey: localWorkoutStorageKey),
@@ -679,6 +689,139 @@ final class WatchStore: NSObject {
         WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000013")!, name: "Romanian Deadlift", categoryRaw: "barbell", bodypartName: "Legs"),
         WatchExerciseItem(id: UUID(uuidString: "10000000-0000-0000-0000-000000000014")!, name: "Cable Row", categoryRaw: "cable", bodypartName: "Back"),
     ]
+
+    #if DEBUG
+    /// Populates deterministic demo state when launched with `--screenshot-*` in Debug builds
+    /// for capturing App Store screenshots on the Watch Simulator. Stripped from Release builds.
+    @discardableResult
+    private func applyScreenshotScenarioIfNeeded() -> Bool {
+        let args = ProcessInfo.processInfo.arguments
+        let scenarioArgs = [
+            "--screenshot-routines",
+            "--screenshot-active",
+            "--screenshot-rest",
+            "--screenshot-summary",
+            "--screenshot-daily",
+        ]
+        guard let matched = scenarioArgs.first(where: { args.contains($0) }) else {
+            return false
+        }
+
+        let now = Date()
+        let ssID = UUID()
+        let ex1 = UUID()
+        let ex2 = UUID()
+        let ex3 = UUID()
+
+        entitlements = .pro
+        preferences = WatchPreferences(
+            accentThemeRaw: "orange",
+            weightUnitRaw: "lbs",
+            restTimerDurationSeconds: 90,
+            intensityModeRaw: "rpe",
+            timerHapticsEnabled: true,
+            waterUnitRaw: "oz",
+            dailyWaterGoalML: 2513.7
+        )
+        routines = [
+            WatchRoutineSummary(id: UUID(), name: "Push Day", isStarter: false, exercises: [
+                WatchRoutineExercise(id: UUID(), exerciseID: ex1, exerciseName: "Barbell Bench Press", order: 0, targetSets: 4, targetReps: 8, targetWeight: 185, supersetGroupID: nil),
+                WatchRoutineExercise(id: UUID(), exerciseID: ex2, exerciseName: "Incline DB Press", order: 1, targetSets: 3, targetReps: 10, targetWeight: 65, supersetGroupID: nil),
+                WatchRoutineExercise(id: UUID(), exerciseID: ex3, exerciseName: "Overhead Press", order: 2, targetSets: 3, targetReps: 8, targetWeight: 115, supersetGroupID: nil),
+            ]),
+            WatchRoutineSummary(id: UUID(), name: "Pull Day", isStarter: false, exercises: [
+                WatchRoutineExercise(id: UUID(), exerciseID: UUID(), exerciseName: "Deadlift", order: 0, targetSets: 3, targetReps: 5, targetWeight: 315, supersetGroupID: nil),
+                WatchRoutineExercise(id: UUID(), exerciseID: UUID(), exerciseName: "Barbell Row", order: 1, targetSets: 4, targetReps: 8, targetWeight: 165, supersetGroupID: nil),
+                WatchRoutineExercise(id: UUID(), exerciseID: UUID(), exerciseName: "Pull-Ups", order: 2, targetSets: 3, targetReps: 10, targetWeight: 0, supersetGroupID: nil),
+            ]),
+            WatchRoutineSummary(id: UUID(), name: "Leg Day", isStarter: false, exercises: [
+                WatchRoutineExercise(id: UUID(), exerciseID: UUID(), exerciseName: "Barbell Squat", order: 0, targetSets: 4, targetReps: 6, targetWeight: 245, supersetGroupID: nil),
+                WatchRoutineExercise(id: UUID(), exerciseID: UUID(), exerciseName: "Romanian Deadlift", order: 1, targetSets: 3, targetReps: 8, targetWeight: 185, supersetGroupID: nil),
+                WatchRoutineExercise(id: UUID(), exerciseID: UUID(), exerciseName: "Leg Press", order: 2, targetSets: 3, targetReps: 12, targetWeight: 360, supersetGroupID: nil),
+            ]),
+        ]
+        daily = WatchDailySnapshot(
+            dayKey: Self.dayKey(from: now),
+            todayWaterML: 1892.7,
+            dailyWaterGoalML: 2513.7,
+            waterUnitRaw: "oz",
+            supplements: [
+                WatchSupplementItem(id: UUID(), name: "Creatine", dosage: "5 g", timeOfDayRaw: "anytime", iconName: "bolt.fill", colorHex: "#10B981", isTakenToday: true),
+                WatchSupplementItem(id: UUID(), name: "Vitamin D3", dosage: "5000 IU", timeOfDayRaw: "morning", iconName: "sun.max.fill", colorHex: "#F59E0B", isTakenToday: true),
+                WatchSupplementItem(id: UUID(), name: "Omega-3", dosage: "2000 mg", timeOfDayRaw: "morning", iconName: "drop.fill", colorHex: "#0EA5E9", isTakenToday: false),
+                WatchSupplementItem(id: UUID(), name: "Magnesium", dosage: "400 mg", timeOfDayRaw: "evening", iconName: "moon.stars.fill", colorHex: "#8B5CF6", isTakenToday: false),
+            ]
+        )
+
+        let activeSet2 = WatchSetSnapshot(
+            id: UUID(),
+            exerciseID: ex1,
+            exerciseName: "Barbell Bench Press",
+            order: 1,
+            exerciseOrder: 0,
+            weight: 185,
+            reps: 8,
+            isCompleted: false,
+            setTypeRaw: "working",
+            intensityMetricRaw: "rpe",
+            intensityValue: 8.5,
+            supersetGroupID: ssID
+        )
+        let sampleWorkout = WatchWorkoutState(
+            id: UUID(),
+            title: "Push Day",
+            startedAt: now.addingTimeInterval(-1420),
+            updatedAt: now,
+            sets: [
+                WatchSetSnapshot(id: UUID(), exerciseID: ex1, exerciseName: "Barbell Bench Press", order: 0, exerciseOrder: 0, weight: 185, reps: 8, isCompleted: true, setTypeRaw: "working", intensityMetricRaw: "rpe", intensityValue: 8.0, supersetGroupID: ssID),
+                activeSet2,
+                WatchSetSnapshot(id: UUID(), exerciseID: ex1, exerciseName: "Barbell Bench Press", order: 2, exerciseOrder: 0, weight: 185, reps: 8, isCompleted: false, setTypeRaw: "working", supersetGroupID: ssID),
+                WatchSetSnapshot(id: UUID(), exerciseID: ex2, exerciseName: "Incline DB Press", order: 0, exerciseOrder: 1, weight: 65, reps: 10, isCompleted: false, setTypeRaw: "working", supersetGroupID: ssID),
+            ],
+            isMirroredFromPhone: true
+        )
+
+        activeWorkout = nil
+        selectedSetID = nil
+        restTimer = nil
+        isRestTimerOverlayPresented = false
+        completionSummary = nil
+        requestedTab = .lift
+
+        switch matched {
+        case "--screenshot-routines":
+            requestedTab = .lift
+        case "--screenshot-active":
+            activeWorkout = sampleWorkout
+            selectedSetID = activeSet2.id
+        case "--screenshot-rest":
+            activeWorkout = sampleWorkout
+            selectedSetID = activeSet2.id
+            restTimer = WatchRestTimerState(
+                endDate: now.addingTimeInterval(76),
+                exerciseName: "Barbell Bench Press",
+                totalDuration: 90
+            )
+            isRestTimerOverlayPresented = true
+        case "--screenshot-summary":
+            completionSummary = WatchCompletionSummary(
+                title: "Push Day",
+                duration: 2535,
+                completedSets: 12,
+                totalVolume: 18450,
+                unitLabel: "lbs",
+                averageHeartRate: 134,
+                activeCalories: 312
+            )
+        case "--screenshot-daily":
+            requestedTab = .daily
+        default:
+            break
+        }
+
+        return true
+    }
+    #endif
 }
 
 // MARK: - WCSessionDelegate

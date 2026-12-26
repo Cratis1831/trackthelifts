@@ -88,7 +88,7 @@ struct WatchRestTimerOverlay: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(WatchDesign.canvas.opacity(0.96))
+            .background(WatchDesign.canvas.ignoresSafeArea())
         }
     }
 

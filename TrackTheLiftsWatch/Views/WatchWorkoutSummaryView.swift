@@ -12,18 +12,18 @@ struct WatchWorkoutSummaryView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 10) {
+            VStack(spacing: 7) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 30))
+                    .font(.system(size: 24))
                     .foregroundStyle(.green)
 
                 Text(summary.title)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(WatchDesign.textPrimary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
+                    .lineLimit(1)
 
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 5) {
                     statTile("TIME", WatchDesign.formatDuration(summary.duration))
                     statTile("SETS", "\(summary.completedSets)")
                     statTile("VOLUME", "\(WatchDesign.formatWeight(summary.totalVolume)) \(summary.unitLabel)")
@@ -39,15 +39,14 @@ struct WatchWorkoutSummaryView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(store.onAccentColor)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 9)
                         .background(store.accentColor)
                         .clipShape(RoundedRectangle(cornerRadius: WatchDesign.compactRadius, style: .continuous))
                 }
                 .buttonStyle(.plain)
-                .padding(.top, 2)
             }
             .padding(.horizontal, 6)
-            .padding(.vertical, 8)
+            .padding(.vertical, 4)
         }
     }
 
