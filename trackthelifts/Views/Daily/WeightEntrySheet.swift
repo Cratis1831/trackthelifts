@@ -21,6 +21,7 @@ struct WeightEntrySheet: View {
 
     let initialDate: Date
     var existingEntry: BodyWeightEntry? = nil
+    var analyticsSurface: DailyTrackerEntrySurface = .trackerDetail
 
     @State private var date: Date = Date()
     @State private var weightText: String = ""
@@ -192,6 +193,13 @@ struct WeightEntrySheet: View {
 
         try? modelContext.save()
         Haptics.success()
+        AnalyticsService.track(
+            .bodyWeightLogged(
+                source: .manual,
+                surface: analyticsSurface,
+                isEdit: existingEntry != nil
+            )
+        )
 
         Task {
             await HealthKitWeightService.shared.saveManualEntryToAppleHealth(savedEntry)

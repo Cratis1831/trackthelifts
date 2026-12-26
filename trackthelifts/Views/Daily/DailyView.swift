@@ -106,7 +106,11 @@ struct DailyView: View {
                 }
             }
             .sheet(isPresented: $showingQuickWeightSheet) {
-                WeightEntrySheet(initialDate: Date(), existingEntry: todayWeightEntry)
+                WeightEntrySheet(
+                    initialDate: Date(),
+                    existingEntry: todayWeightEntry,
+                    analyticsSurface: .dailyHub
+                )
             }
             .task {
                 await syncHealthKitWeightIfEnabled()
@@ -500,6 +504,7 @@ struct DailyView: View {
             let log = SupplementLog(date: Date(), takenAt: Date(), supplement: supplement)
             modelContext.insert(log)
             supplement.logs.append(log)
+            AnalyticsService.track(.supplementChecked(surface: .dailyHub))
         }
         supplement.updatedAt = .now
         try? modelContext.save()
@@ -507,11 +512,16 @@ struct DailyView: View {
 
     private func addWater(amountML: Double, label: String) {
         let wasComplete = todayWaterML >= dailyPreferences.dailyWaterGoalML
+        let reachedGoalNow = !wasComplete && (todayWaterML + amountML) >= dailyPreferences.dailyWaterGoalML
         let entry = WaterEntry(date: Date(), amountML: amountML, label: label)
         modelContext.insert(entry)
         try? modelContext.save()
 
-        if !wasComplete && (todayWaterML + amountML) >= dailyPreferences.dailyWaterGoalML {
+        AnalyticsService.track(
+            .hydrationLogged(source: .quickPour, surface: .dailyHub, goalReached: reachedGoalNow)
+        )
+
+        if reachedGoalNow {
             Haptics.success()
         } else {
             Haptics.impact(.light)
@@ -520,10 +530,13 @@ struct DailyView: View {
 
     private func syncHealthKitWeightIfEnabled() async {
         guard revenueCatService.canAccess(.weightTracking) else { return }
-        await HealthKitWeightService.shared.syncFromAppleHealth(
+        let importedCount = await HealthKitWeightService.shared.syncFromAppleHealth(
             in: modelContext,
             hasProAccess: true
         )
+        if importedCount > 0 {
+            AnalyticsService.track(.bodyWeightHealthSynced(importedCount: importedCount))
+        }
     }
 }
 

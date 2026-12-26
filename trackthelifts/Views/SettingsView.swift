@@ -758,10 +758,14 @@ struct SettingsView: View {
                     Task {
                         let granted = await HealthKitWeightService.shared.enableSync()
                         if granted {
-                            await HealthKitWeightService.shared.syncFromAppleHealth(
+                            AnalyticsService.track(.bodyWeightHealthSyncToggled(enabled: true))
+                            let importedCount = await HealthKitWeightService.shared.syncFromAppleHealth(
                                 in: modelContext,
                                 hasProAccess: revenueCatService.canAccess(.weightTracking)
                             )
+                            if importedCount > 0 {
+                                AnalyticsService.track(.bodyWeightHealthSynced(importedCount: importedCount))
+                            }
                         } else {
                             await MainActor.run {
                                 showHealthKitDeniedAlert = true
@@ -770,6 +774,7 @@ struct SettingsView: View {
                     }
                 } else {
                     HealthKitWeightService.shared.disableSync()
+                    AnalyticsService.track(.bodyWeightHealthSyncToggled(enabled: false))
                 }
             }
         )

@@ -468,6 +468,7 @@ struct WeightTrackerView: View {
                     Task {
                         let granted = await HealthKitWeightService.shared.enableSync()
                         if granted {
+                            AnalyticsService.track(.bodyWeightHealthSyncToggled(enabled: true))
                             await syncFromAppleHealth(showFeedback: true)
                         } else {
                             await MainActor.run {
@@ -477,6 +478,7 @@ struct WeightTrackerView: View {
                     }
                 } else {
                     HealthKitWeightService.shared.disableSync()
+                    AnalyticsService.track(.bodyWeightHealthSyncToggled(enabled: false))
                     syncStatusMessage = nil
                 }
             }
@@ -497,6 +499,7 @@ struct WeightTrackerView: View {
                         await MainActor.run {
                             if granted {
                                 dailyPreferences.weightReminderEnabled = true
+                                AnalyticsService.track(.bodyWeightReminderToggled(enabled: true))
                             } else {
                                 dailyPreferences.weightReminderEnabled = false
                                 showNotificationDeniedAlert = true
@@ -505,6 +508,7 @@ struct WeightTrackerView: View {
                     }
                 } else {
                     dailyPreferences.weightReminderEnabled = false
+                    AnalyticsService.track(.bodyWeightReminderToggled(enabled: false))
                     Task {
                         await NotificationService.shared.syncWeightReminder(
                             enabled: false,
@@ -546,6 +550,9 @@ struct WeightTrackerView: View {
             in: modelContext,
             hasProAccess: revenueCatService.canAccess(.weightTracking)
         )
+        if count > 0 {
+            AnalyticsService.track(.bodyWeightHealthSynced(importedCount: count))
+        }
         if showFeedback {
             syncStatusMessage = count == 0
                 ? "Up to date with Apple Health"

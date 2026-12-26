@@ -331,6 +331,7 @@ struct SupplementsTrackerView: View {
             let log = SupplementLog(date: Date(), takenAt: Date(), supplement: supplement)
             modelContext.insert(log)
             supplement.logs.append(log)
+            AnalyticsService.track(.supplementChecked(surface: .trackerDetail))
         }
         supplement.updatedAt = .now
         try? modelContext.save()
@@ -349,6 +350,7 @@ struct SupplementsTrackerView: View {
         )
         modelContext.insert(item)
         try? modelContext.save()
+        AnalyticsService.track(.supplementSaved(source: .preset, hasReminder: false))
     }
 
     private func deleteSupplement(_ supplement: Supplement) {

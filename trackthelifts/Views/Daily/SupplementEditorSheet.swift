@@ -21,6 +21,7 @@ struct SupplementEditorSheet: View {
     @State private var notes: String = ""
     @State private var reminderEnabled: Bool = false
     @State private var reminderTime: Date = Calendar.current.date(from: DateComponents(hour: 8, minute: 0)) ?? Date()
+    @State private var didApplyPreset = false
     @State private var showNotificationDeniedAlert = false
 
     private var isEditing: Bool { supplement != nil }
@@ -195,6 +196,7 @@ struct SupplementEditorSheet: View {
     }
 
     private func applyPreset(_ preset: SupplementPreset) {
+        didApplyPreset = true
         name = preset.name
         dosage = preset.dosage
         timeOfDay = preset.timeOfDay
@@ -246,6 +248,9 @@ struct SupplementEditorSheet: View {
 
         try? modelContext.save()
         Haptics.success()
+
+        let analyticsSource: SupplementAnalyticsSource = isEditing ? .edit : (didApplyPreset ? .preset : .custom)
+        AnalyticsService.track(.supplementSaved(source: analyticsSource, hasReminder: reminderEnabled))
 
         if reminderEnabled {
             Task {

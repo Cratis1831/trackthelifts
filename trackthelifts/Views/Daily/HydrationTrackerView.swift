@@ -99,7 +99,7 @@ struct HydrationTrackerView: View {
         }
         .sheet(isPresented: $showingCustomSheet) {
             CustomWaterSheet { amountML, label in
-                addWater(amountML: amountML, label: label)
+                addWater(amountML: amountML, label: label, source: .custom)
             }
         }
         .alert("Notifications Disabled", isPresented: $showNotificationDeniedAlert) {
@@ -472,6 +472,7 @@ struct HydrationTrackerView: View {
                         await MainActor.run {
                             if granted {
                                 dailyPreferences.waterRemindersEnabled = true
+                                AnalyticsService.track(.hydrationRemindersToggled(enabled: true))
                             } else {
                                 dailyPreferences.waterRemindersEnabled = false
                                 showNotificationDeniedAlert = true
@@ -480,6 +481,7 @@ struct HydrationTrackerView: View {
                     }
                 } else {
                     dailyPreferences.waterRemindersEnabled = false
+                    AnalyticsService.track(.hydrationRemindersToggled(enabled: false))
                     Task {
                         await NotificationService.shared.syncWaterReminders(enabled: false)
                     }
@@ -494,13 +496,22 @@ struct HydrationTrackerView: View {
         dailyPreferences.dailyWaterGoalML = updated
     }
 
-    private func addWater(amountML: Double, label: String) {
+    private func addWater(
+        amountML: Double,
+        label: String,
+        source: HydrationAnalyticsSource = .quickPour
+    ) {
         let wasComplete = todayTotalML >= dailyPreferences.dailyWaterGoalML
+        let reachedGoalNow = !wasComplete && (todayTotalML + amountML) >= dailyPreferences.dailyWaterGoalML
         let entry = WaterEntry(date: Date(), amountML: amountML, label: label)
         modelContext.insert(entry)
         try? modelContext.save()
 
-        if !wasComplete && (todayTotalML + amountML) >= dailyPreferences.dailyWaterGoalML {
+        AnalyticsService.track(
+            .hydrationLogged(source: source, surface: .trackerDetail, goalReached: reachedGoalNow)
+        )
+
+        if reachedGoalNow {
             Haptics.success()
         } else {
             Haptics.impact(.light)
