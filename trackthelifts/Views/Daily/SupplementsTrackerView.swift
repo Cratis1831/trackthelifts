@@ -40,6 +40,10 @@ struct SupplementsTrackerView: View {
         return rates.reduce(0, +) / Double(rates.count)
     }
 
+    private var remainingPresets: [SupplementPreset] {
+        SupplementPreset.remaining(excluding: supplements.map(\.name))
+    }
+
     var body: some View {
         ZStack {
             Color.appCanvas.ignoresSafeArea()
@@ -59,8 +63,6 @@ struct SupplementsTrackerView: View {
                             action: { showingAddSheet = true }
                         )
                         .padding(.top, 12)
-
-                        curatedSuggestionsCard
                     } else {
                         ForEach(groupedSupplements, id: \.0) { slot, items in
                             VStack(alignment: .leading, spacing: 10) {
@@ -86,6 +88,10 @@ struct SupplementsTrackerView: View {
                                 }
                             }
                         }
+                    }
+
+                    if !remainingPresets.isEmpty {
+                        curatedSuggestionsCard
                     }
                 }
                 .padding(20)
@@ -276,9 +282,11 @@ struct SupplementsTrackerView: View {
             }
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(SupplementPreset.curated) { preset in
+                ForEach(remainingPresets) { preset in
                     Button {
-                        addPreset(preset)
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            addPreset(preset)
+                        }
                     } label: {
                         HStack(spacing: 10) {
                             IconTile(color: Color.fromHex(preset.colorHex), size: 30) {

@@ -196,13 +196,22 @@ final class SupplementLog {
 }
 
 struct SupplementPreset: Identifiable {
-    let id = UUID()
+    var id: String { name }
     let name: String
     let dosage: String
     let timeOfDay: SupplementTimeOfDay
     let iconName: String
     let colorHex: String
     let notes: String
+
+    static func remaining(excluding existingNames: [String]) -> [SupplementPreset] {
+        let normalizedExisting = Set(
+            existingNames.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        )
+        return curated.filter { preset in
+            !normalizedExisting.contains(preset.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+        }
+    }
 
     static let curated: [SupplementPreset] = [
         SupplementPreset(name: "Creatine", dosage: "5 g", timeOfDay: .anytime, iconName: "bolt.fill", colorHex: "#10B981", notes: "Mix with water daily"),

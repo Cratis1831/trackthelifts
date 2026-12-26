@@ -91,6 +91,21 @@ final class DailyTrackersTests: XCTestCase {
         XCTAssertEqual(WaterUnit.oz.quickPresets.count, 3)
     }
 
+    // MARK: - SupplementPreset
+
+    func testRemainingSupplementPresetsExcludesAddedCaseInsensitively() {
+        let allCount = SupplementPreset.curated.count
+        XCTAssertEqual(SupplementPreset.remaining(excluding: []).count, allCount)
+
+        let afterTwo = SupplementPreset.remaining(excluding: ["  creatine ", "VITAMIN D3"])
+        XCTAssertEqual(afterTwo.count, allCount - 2)
+        XCTAssertFalse(afterTwo.contains { $0.name == "Creatine" })
+        XCTAssertFalse(afterTwo.contains { $0.name == "Vitamin D3" })
+
+        let afterAll = SupplementPreset.remaining(excluding: SupplementPreset.curated.map(\.name))
+        XCTAssertTrue(afterAll.isEmpty)
+    }
+
     // MARK: - HealthKitWeightSyncPolicy
 
     func testHealthKitWeightSyncRequiresEnabledAvailableAndPro() {
