@@ -187,7 +187,8 @@ struct SupplementsTrackerView: View {
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(.appTextPrimary)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.88)
+                        .minimumScaleFactor(0.85)
+                        .layoutPriority(1)
 
                     if !supplement.dosage.isEmpty {
                         Text(supplement.dosage)
@@ -200,6 +201,7 @@ struct SupplementsTrackerView: View {
                             .fixedSize()
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 HStack(spacing: 10) {
                     if streak > 0 {
