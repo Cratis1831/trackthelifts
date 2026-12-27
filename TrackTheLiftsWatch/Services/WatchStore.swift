@@ -44,6 +44,7 @@ final class WatchStore: NSObject {
     private(set) var restTimer: WatchRestTimerState?
     var isRestTimerOverlayPresented = false
     var completionSummary: WatchCompletionSummary?
+    var hydrationGoalCelebration: WatchHydrationCelebration?
     var requestedTab: WatchHomeTab = .lift
 
     enum WatchHomeTab: Hashable {
@@ -570,6 +571,10 @@ final class WatchStore: NSObject {
         guard entitlements.canUseHydrationTracking, amountML > 0 else { return }
         let now = Date()
         let entryID = UUID()
+        let previousML = daily?.todayWaterML ?? 0
+        let goalML = daily?.dailyWaterGoalML ?? preferences.dailyWaterGoalML
+        let wasComplete = goalML > 0 && previousML >= goalML
+
         let envelopeID = sendCommand(.logWater(entryID: entryID, amountML: amountML, date: now))
 
         pendingDailyMutations.append(WatchPendingDailyMutation(
@@ -580,6 +585,17 @@ final class WatchStore: NSObject {
         refreshResolvedDaily(now: now)
         publishWidgetState()
         playHaptic(.success)
+
+        if let updated = daily, goalML > 0, !wasComplete, updated.todayWaterML >= goalML {
+            hydrationGoalCelebration = WatchHydrationCelebration(
+                totalFormatted: updated.formattedWater(updated.todayWaterML),
+                goalFormatted: updated.formattedWater(goalML)
+            )
+        }
+    }
+
+    func dismissHydrationGoalCelebration() {
+        hydrationGoalCelebration = nil
     }
 
     func removeWater(amountML: Double) {
@@ -803,6 +819,7 @@ final class WatchStore: NSObject {
             "--screenshot-rest",
             "--screenshot-summary",
             "--screenshot-daily",
+            "--screenshot-hydration-goal",
         ]
         guard let matched = scenarioArgs.first(where: { args.contains($0) }) else {
             return false
@@ -916,6 +933,12 @@ final class WatchStore: NSObject {
             )
         case "--screenshot-daily":
             requestedTab = .daily
+        case "--screenshot-hydration-goal":
+            requestedTab = .daily
+            hydrationGoalCelebration = WatchHydrationCelebration(
+                totalFormatted: "88 oz",
+                goalFormatted: "85 oz"
+            )
         default:
             break
         }

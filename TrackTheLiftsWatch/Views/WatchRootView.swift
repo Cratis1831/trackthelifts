@@ -35,7 +35,18 @@ struct WatchRootView: View {
                 }
                 .tabViewStyle(.page)
             }
+
+            if let celebration = store.hydrationGoalCelebration {
+                WatchHydrationCelebrationOverlay(celebration: celebration) {
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        store.dismissHydrationGoalCelebration()
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(20)
+            }
         }
+        .animation(.easeOut(duration: 0.22), value: store.hydrationGoalCelebration != nil)
         .onAppear {
             store.requestSyncFromPhone()
         }
