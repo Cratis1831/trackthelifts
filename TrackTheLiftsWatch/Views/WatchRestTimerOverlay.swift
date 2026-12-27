@@ -11,11 +11,15 @@ struct WatchRestTimerOverlay: View {
     let timer: WatchRestTimerState
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.5)) { context in
-            let remaining = max(0, timer.endDate.timeIntervalSince(context.date))
+        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+            let rawRemaining = max(0, timer.endDate.timeIntervalSince(context.date))
+            let remaining = timer.totalDuration > 0 ? min(rawRemaining, timer.totalDuration) : rawRemaining
             let progress = timer.totalDuration > 0
                 ? min(max(remaining / timer.totalDuration, 0), 1)
                 : 0
+            // Subtract a small epsilon before ceiling so a fresh 90.000s timer never briefly
+            // flashes "1:31" on its first frame.
+            let displaySeconds = max(0, Int(ceil(max(0, remaining - 0.05))))
 
             VStack(spacing: 8) {
                 HStack {
@@ -47,12 +51,12 @@ struct WatchRestTimerOverlay: View {
                             style: StrokeStyle(lineWidth: 7, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
-                        .animation(.linear(duration: 0.5), value: progress)
 
                     VStack(spacing: 2) {
-                        Text(WatchDesign.formatRestCountdown(remaining))
+                        Text(WatchDesign.formatRestCountdown(TimeInterval(displaySeconds)))
                             .font(.system(size: 26, weight: .bold, design: .monospaced))
                             .foregroundStyle(WatchDesign.textPrimary)
+                            .contentTransition(.identity)
 
                         Text(timer.exerciseName)
                             .font(.system(size: 10, weight: .medium))

@@ -16,9 +16,11 @@ struct WatchActiveWorkoutView: View {
         case exercises
     }
 
-    private enum InputField: Hashable {
+    private enum InputField: String, Hashable, Identifiable {
         case weight
         case reps
+
+        var id: String { rawValue }
     }
 
     @Environment(WatchStore.self) private var store
@@ -26,16 +28,23 @@ struct WatchActiveWorkoutView: View {
 
     @State private var selectedPage: ActivePage = .logger
     @State private var activeField: InputField = .weight
-    @State private var useFineWeightStep = false
+    @State private var weightStepIndex: Int = 1
     @State private var crownWeight: Double = 0
     @State private var crownReps: Double = 0
     @State private var showExercisePicker = false
+    @State private var showSetManager = false
+    @State private var keypadField: InputField?
     @State private var showDiscardConfirm = false
     @State private var showEffortSheet = false
     @State private var isFinishing = false
 
+    private var weightStepOptions: [Double] {
+        store.preferences.isKilograms ? [1.0, 2.5, 5.0, 10.0] : [2.5, 5.0, 10.0, 25.0]
+    }
+
     private var weightStep: Double {
-        useFineWeightStep ? store.preferences.fineWeightStep : store.preferences.standardWeightStep
+        let options = weightStepOptions
+        return options[weightStepIndex % options.count]
     }
 
     var body: some View {
@@ -56,16 +65,39 @@ struct WatchActiveWorkoutView: View {
 
             if store.isRestTimerOverlayPresented, let timer = store.restTimer, timer.isRunning {
                 WatchRestTimerOverlay(timer: timer)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .transition(.opacity)
                     .zIndex(10)
             }
         }
-        .animation(.easeOut(duration: 0.18), value: store.isRestTimerOverlayPresented)
+        .animation(.easeOut(duration: 0.16), value: store.isRestTimerOverlayPresented)
         .sheet(isPresented: $showExercisePicker) {
             WatchExercisePickerView { exercise in
                 store.addExercise(exercise)
                 showExercisePicker = false
                 selectedPage = .logger
+            }
+        }
+        .sheet(isPresented: $showSetManager) {
+            WatchSetManagerSheet()
+        }
+        .sheet(item: $keypadField) { field in
+            if let set = store.selectedSet {
+                WatchNumberPadSheet(
+                    title: field == .weight ? "Weight" : "Reps",
+                    unitLabel: field == .weight ? store.preferences.weightUnitLabel : "reps",
+                    initialValue: field == .weight ? set.weight : Double(set.reps),
+                    allowDecimal: field == .weight,
+                    maxValue: field == .weight ? 2000 : 999,
+                    accentColor: store.accentColor,
+                    onAccentColor: store.onAccentColor
+                ) { committed in
+                    if field == .weight {
+                        store.updateWeight(for: set.id, weight: committed)
+                    } else {
+                        store.updateReps(for: set.id, reps: Int(committed.rounded()))
+                    }
+                    syncCrownValuesFromSelectedSet()
+                }
             }
         }
         .sheet(isPresented: $showEffortSheet) {
@@ -134,9 +166,9 @@ struct WatchActiveWorkoutView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // Set index + tap to cycle W / Working / F
+                    // Set index pill — tap to view/jump to any set (including completed), delete, add, or classify
                     Button {
-                        store.cycleSetType(for: set.id)
+                        showSetManager = true
                     } label: {
                         HStack(spacing: 2) {
                             if let badge = set.setBadgeText {
@@ -147,6 +179,9 @@ struct WatchActiveWorkoutView: View {
                             Text("S\(set.order + 1)/\(group.sets.count)")
                                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(WatchDesign.textSecondary)
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 7, weight: .bold))
+                                .foregroundStyle(WatchDesign.textTertiary)
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
@@ -176,12 +211,12 @@ struct WatchActiveWorkoutView: View {
 
                     if activeField == .weight {
                         Button {
-                            useFineWeightStep.toggle()
+                            weightStepIndex = (weightStepIndex + 1) % weightStepOptions.count
                         } label: {
                             Text("±\(WatchDesign.formatWeight(weightStep))")
                                 .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(WatchDesign.textSecondary)
-                                .frame(minWidth: 34, minHeight: 28)
+                                .frame(minWidth: 38, minHeight: 28)
                                 .background(WatchDesign.surface)
                                 .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                         }
@@ -302,15 +337,18 @@ struct WatchActiveWorkoutView: View {
 
                 Spacer(minLength: 2)
 
-                if let timer = store.restTimer, timer.endDate > context.date {
+                if !store.isRestTimerOverlayPresented, let timer = store.restTimer, timer.endDate > context.date {
+                    let remaining = max(0, min(timer.totalDuration, timer.endDate.timeIntervalSince(context.date)))
+                    let displaySecs = max(0, Int(ceil(max(0, remaining - 0.05))))
                     Button {
                         store.isRestTimerOverlayPresented = true
                     } label: {
                         HStack(spacing: 3) {
                             Image(systemName: "timer")
                                 .font(.system(size: 9, weight: .bold))
-                            Text(WatchDesign.formatRestCountdown(timer.endDate.timeIntervalSince(context.date)))
+                            Text(WatchDesign.formatRestCountdown(TimeInterval(displaySecs)))
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .contentTransition(.identity)
                         }
                         .foregroundStyle(store.onAccentColor)
                         .padding(.horizontal, 6)
@@ -338,13 +376,23 @@ struct WatchActiveWorkoutView: View {
     private func weightTile(set: WatchSetSnapshot) -> some View {
         let isFocused = activeField == .weight
         return Button {
-            activeField = .weight
-            syncCrownValuesFromSelectedSet()
+            if isFocused {
+                keypadField = .weight
+            } else {
+                activeField = .weight
+                syncCrownValuesFromSelectedSet()
+            }
         } label: {
             VStack(spacing: 1) {
-                Text(store.preferences.weightUnitLabel.uppercased())
-                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(isFocused ? store.accentColor : WatchDesign.textTertiary)
+                HStack(spacing: 3) {
+                    Text(store.preferences.weightUnitLabel.uppercased())
+                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    if isFocused {
+                        Image(systemName: "number")
+                            .font(.system(size: 7, weight: .bold))
+                    }
+                }
+                .foregroundStyle(isFocused ? store.accentColor : WatchDesign.textTertiary)
                 Text(WatchDesign.formatWeight(set.weight))
                     .font(.system(size: 20, weight: .bold, design: .monospaced))
                     .foregroundStyle(WatchDesign.textPrimary)
@@ -366,13 +414,23 @@ struct WatchActiveWorkoutView: View {
     private func repsTile(set: WatchSetSnapshot) -> some View {
         let isFocused = activeField == .reps
         return Button {
-            activeField = .reps
-            syncCrownValuesFromSelectedSet()
+            if isFocused {
+                keypadField = .reps
+            } else {
+                activeField = .reps
+                syncCrownValuesFromSelectedSet()
+            }
         } label: {
             VStack(spacing: 1) {
-                Text("REPS")
-                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(isFocused ? store.accentColor : WatchDesign.textTertiary)
+                HStack(spacing: 3) {
+                    Text("REPS")
+                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    if isFocused {
+                        Image(systemName: "number")
+                            .font(.system(size: 7, weight: .bold))
+                    }
+                }
+                .foregroundStyle(isFocused ? store.accentColor : WatchDesign.textTertiary)
                 Text("\(set.reps)")
                     .font(.system(size: 20, weight: .bold, design: .monospaced))
                     .foregroundStyle(WatchDesign.textPrimary)
@@ -480,19 +538,34 @@ struct WatchActiveWorkoutView: View {
                 }
 
                 if store.currentExerciseGroup != nil {
-                    Button {
-                        store.addSetToCurrentExercise()
-                        selectedPage = .logger
-                    } label: {
-                        Label("Add Set", systemImage: "plus.circle")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(WatchDesign.textPrimary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
-                            .background(WatchDesign.elevatedSurface)
-                            .clipShape(RoundedRectangle(cornerRadius: WatchDesign.compactRadius, style: .continuous))
+                    HStack(spacing: 6) {
+                        Button {
+                            showSetManager = true
+                        } label: {
+                            Label("Sets", systemImage: "list.bullet")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(WatchDesign.textPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 9)
+                                .background(WatchDesign.elevatedSurface)
+                                .clipShape(RoundedRectangle(cornerRadius: WatchDesign.compactRadius, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            store.addSetToCurrentExercise()
+                            selectedPage = .logger
+                        } label: {
+                            Label("Add Set", systemImage: "plus")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(WatchDesign.textPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 9)
+                                .background(WatchDesign.elevatedSurface)
+                                .clipShape(RoundedRectangle(cornerRadius: WatchDesign.compactRadius, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
 
                 Button {

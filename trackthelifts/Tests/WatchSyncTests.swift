@@ -528,4 +528,37 @@ final class WatchSyncTests: XCTestCase {
             hasSeenAnnouncement: true
         ))
     }
+
+    func testDeleteSetFromWatchRemovesRenumberingAndPreservesExerciseNote() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+
+        let bench = Exercise(name: "Barbell Bench Press")
+        let workout = Workout(title: "Push Day", date: .now, isActive: true)
+        let set1 = ExerciseSet(weight: 185, reps: 8, order: 0, exerciseOrder: 0, exercise: bench, workout: workout, isCompleted: true, exerciseNote: "Pause at chest")
+        let set2 = ExerciseSet(weight: 185, reps: 8, order: 1, exerciseOrder: 0, exercise: bench, workout: workout, isCompleted: false)
+        let set3 = ExerciseSet(weight: 185, reps: 8, order: 2, exerciseOrder: 0, exercise: bench, workout: workout, isCompleted: false)
+        workout.exerciseSets = [set1, set2, set3]
+        context.insert(bench)
+        context.insert(workout)
+        context.insert(set1)
+        context.insert(set2)
+        context.insert(set3)
+        try context.save()
+
+        let result = WatchCommandProcessor.apply(
+            .deleteSet(workoutID: workout.id, setID: set1.id),
+            in: context,
+            entitlements: .free
+        )
+        XCTAssertTrue(result.didMutateActiveWorkout)
+
+        let remaining = (workout.exerciseSets ?? []).sorted { $0.order < $1.order }
+        XCTAssertEqual(remaining.count, 2)
+        XCTAssertEqual(remaining[0].id, set2.id)
+        XCTAssertEqual(remaining[0].order, 0)
+        XCTAssertEqual(remaining[1].id, set3.id)
+        XCTAssertEqual(remaining[1].order, 1)
+        XCTAssertEqual(workout.exerciseNote(for: bench.name), "Pause at chest")
+    }
 }

@@ -359,6 +359,29 @@ enum WatchCommandProcessor {
             try? context.save()
             result.didMutateActiveWorkout = true
 
+        case .deleteSet(let workoutID, let setID):
+            guard let workout = fetchWorkout(id: workoutID, in: context),
+                  let target = (workout.exerciseSets ?? []).first(where: { $0.id == setID }) else {
+                return result
+            }
+            let exerciseID = target.exercise?.id
+            let exerciseName = target.exerciseName
+            workout.preserveExerciseNote(beforeDeleting: target)
+            workout.exerciseSets.removeAll { $0.id == setID }
+            context.delete(target)
+
+            let remaining = (workout.exerciseSets ?? [])
+                .filter { !$0.isDeleted && ($0.exercise?.id == exerciseID || $0.exerciseName == exerciseName) }
+                .sorted { $0.order < $1.order }
+            for (index, remainingSet) in remaining.enumerated() {
+                remainingSet.order = index
+                remainingSet.updatedAt = .now
+            }
+            workout.normalizeSupersets()
+            workout.updatedAt = .now
+            try? context.save()
+            result.didMutateActiveWorkout = true
+
         case .finishWorkout(let watchWorkout, let completedAt, let healthKitUUID):
             let workout: Workout
             if let existing = fetchWorkout(id: watchWorkout.id, in: context) {

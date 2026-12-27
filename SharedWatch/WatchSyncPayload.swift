@@ -455,6 +455,7 @@ enum WatchCommand: Codable, Equatable {
     case startWorkout(workout: WatchWorkoutState)
     case updateSet(workoutID: UUID, update: WatchSetUpdate)
     case addSet(workoutID: UUID, set: WatchSetSnapshot)
+    case deleteSet(workoutID: UUID, setID: UUID)
     case addExercise(workoutID: UUID, set: WatchSetSnapshot)
     case finishWorkout(workout: WatchWorkoutState, completedAt: Date, healthKitWorkoutUUID: UUID?)
     case cancelWorkout(workoutID: UUID)

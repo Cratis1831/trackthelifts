@@ -268,6 +268,61 @@ final class WatchStore: NSObject {
         playHaptic(.click)
     }
 
+    func selectSet(id: UUID) {
+        guard activeWorkout?.sets.contains(where: { $0.id == id }) == true else { return }
+        selectedSetID = id
+        publishWidgetState()
+        playHaptic(.click)
+    }
+
+    func deleteSet(id: UUID) {
+        guard var workout = activeWorkout,
+              let targetIndex = workout.sets.firstIndex(where: { $0.id == id }) else { return }
+
+        let removed = workout.sets.remove(at: targetIndex)
+
+        // Renumber remaining sets of the same exercise sequentially (0, 1, 2, ...)
+        let sameExerciseIndices = workout.sets.indices
+            .filter { workout.sets[$0].exerciseName == removed.exerciseName }
+            .sorted { workout.sets[$0].order < workout.sets[$1].order }
+        for (newOrder, idx) in sameExerciseIndices.enumerated() {
+            workout.sets[idx].order = newOrder
+        }
+
+        // Normalize supersets if an entire exercise was removed
+        if sameExerciseIndices.isEmpty, let ssID = removed.supersetGroupID {
+            for idx in workout.sets.indices where workout.sets[idx].supersetGroupID == ssID {
+                workout.sets[idx].supersetGroupID = nil
+            }
+        }
+
+        workout.updatedAt = .now
+        activeWorkout = workout
+
+        if selectedSetID == id {
+            let remainingSame = workout.sets
+                .filter { $0.exerciseName == removed.exerciseName }
+                .sorted { $0.order < $1.order }
+            if let sameOrderMatch = remainingSame.first(where: { $0.order >= removed.order }) ?? remainingSame.last {
+                selectedSetID = sameOrderMatch.id
+            } else {
+                selectedSetID = workout.firstIncompleteSetID()
+            }
+        }
+
+        persistLocalWorkout()
+        publishWidgetState()
+        playHaptic(.click)
+        sendCommand(.deleteSet(workoutID: workout.id, setID: id))
+    }
+
+    func setSetType(for setID: UUID, rawType: String) {
+        mutateSet(id: setID) { set in
+            set.setTypeRaw = rawType
+        }
+        playHaptic(.click)
+    }
+
     // MARK: - Fast Mid-Set Mutations
 
     func updateWeight(for setID: UUID, weight: Double) {
@@ -443,7 +498,8 @@ final class WatchStore: NSObject {
 
     func startRestTimer(duration: TimeInterval? = nil, exerciseName: String) {
         let total = max(10, duration ?? preferences.restTimerDurationSeconds)
-        let endDate = Date().addingTimeInterval(total)
+        let now = Date()
+        let endDate = now.addingTimeInterval(total)
         restTimer = WatchRestTimerState(
             endDate: endDate,
             exerciseName: exerciseName,
