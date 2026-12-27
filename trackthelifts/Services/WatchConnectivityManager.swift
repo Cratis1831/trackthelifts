@@ -38,6 +38,7 @@ enum WatchSyncBuilder {
         preferences: WatchPreferences,
         activeWorkout: Workout?,
         restTimer: WatchRestTimerState?,
+        acknowledgedCommandIDs: [UUID] = [],
         now: Date = .now
     ) -> WatchSyncSnapshot {
         // Routines (non-deleted)
@@ -118,7 +119,8 @@ enum WatchSyncBuilder {
             exercises: watchExercises,
             activeWorkout: watchWorkout,
             restTimer: restTimer,
-            daily: daily
+            daily: daily,
+            acknowledgedCommandIDs: acknowledgedCommandIDs.isEmpty ? nil : acknowledgedCommandIDs
         )
     }
 
@@ -449,6 +451,37 @@ enum WatchCommandProcessor {
                 try? context.save()
             }
 
+        case .removeWater(let amountML, let date):
+            guard entitlements.canUseHydrationTracking, amountML > 0 else { return result }
+            let dayKey = DateKey.string(from: date)
+            let descriptor = FetchDescriptor<WaterEntry>(
+                predicate: #Predicate { !$0.isDeleted && $0.dayKey == dayKey },
+                sortBy: [
+                    SortDescriptor(\.date, order: .reverse),
+                    SortDescriptor(\.createdAt, order: .reverse),
+                ]
+            )
+            let todayEntries = (try? context.fetch(descriptor)) ?? []
+            var remainingToRemove = amountML
+            var didModify = false
+
+            for entry in todayEntries where remainingToRemove > 0.5 {
+                if entry.amountML <= remainingToRemove + 0.5 {
+                    remainingToRemove = max(0, remainingToRemove - entry.amountML)
+                    context.delete(entry)
+                    didModify = true
+                } else {
+                    entry.amountML -= remainingToRemove
+                    entry.updatedAt = .now
+                    remainingToRemove = 0
+                    didModify = true
+                }
+            }
+
+            if didModify {
+                try? context.save()
+            }
+
         case .toggleSupplement(let supplementID, let date, let isTaken):
             guard entitlements.canUseSupplementTracking else { return result }
             let descriptor = FetchDescriptor<Supplement>(
@@ -731,12 +764,15 @@ final class WatchConnectivityManager: NSObject {
             restTimer = nil
         }
 
+        let recentAckIDs = processedEnvelopeIDs.suffix(40).compactMap(UUID.init(uuidString:))
+
         let snapshot = WatchSyncBuilder.buildSnapshot(
             in: context,
             entitlements: entitlements,
             preferences: preferences,
             activeWorkout: activeWorkout,
-            restTimer: restTimer
+            restTimer: restTimer,
+            acknowledgedCommandIDs: recentAckIDs
         )
 
         guard let payload = snapshot.encodedDictionary() else { return }
@@ -828,7 +864,13 @@ final class WatchConnectivityManager: NSObject {
             }
         }
 
-        pushCurrentSnapshot()
+        switch envelope.command {
+        case .logWater, .removeWater, .toggleSupplement:
+            // Coalesce rapid Watch Daily taps slightly before echoing snapshot back.
+            syncToWatch()
+        default:
+            pushCurrentSnapshot()
+        }
     }
 
     private func rememberProcessedEnvelopeID(_ id: String) {

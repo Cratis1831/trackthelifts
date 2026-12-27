@@ -561,4 +561,79 @@ final class WatchSyncTests: XCTestCase {
         XCTAssertEqual(remaining[1].order, 1)
         XCTAssertEqual(workout.exerciseNote(for: bench.name), "Pause at chest")
     }
+
+    func testRapidWaterTapsDoNotBounceWhenEarlierSnapshotArrives() {
+        let env1 = UUID()
+        let env2 = UUID()
+        let now = Date()
+
+        // Start at 0 ml, user taps +250 ml twice rapidly
+        var pending = [
+            WatchPendingDailyMutation(envelopeID: env1, kind: .addWater(250), sentAt: now),
+            WatchPendingDailyMutation(envelopeID: env2, kind: .addWater(250), sentAt: now.addingTimeInterval(0.2)),
+        ]
+
+        // Immediately after both taps (before any iPhone snapshot arrives): shows 500 ml
+        let optimistic = WatchDailyReconciler.resolve(
+            baseline: WatchDailySnapshot(dayKey: "2026-12-27", todayWaterML: 0, dailyWaterGoalML: 2500, waterUnitRaw: "ml", supplements: []),
+            pending: pending,
+            defaultGoalML: 2500,
+            defaultWaterUnitRaw: "ml",
+            fallbackDayKey: "2026-12-27"
+        )
+        XCTAssertEqual(optimistic?.todayWaterML, 500)
+
+        // iPhone finishes processing env1 ONLY and pushes snapshot (250 ml, ack: [env1])
+        pending = WatchDailyReconciler.prune(pending: pending, acknowledgedIDs: [env1], now: now.addingTimeInterval(0.4))
+        let afterFirstAck = WatchDailyReconciler.resolve(
+            baseline: WatchDailySnapshot(dayKey: "2026-12-27", todayWaterML: 250, dailyWaterGoalML: 2500, waterUnitRaw: "ml", supplements: []),
+            pending: pending,
+            defaultGoalML: 2500,
+            defaultWaterUnitRaw: "ml",
+            fallbackDayKey: "2026-12-27"
+        )
+        // Must stay at 500 ml (NO bounce back to 250 ml!)
+        XCTAssertEqual(afterFirstAck?.todayWaterML, 500)
+
+        // iPhone finishes env2 and pushes snapshot (500 ml, ack: [env1, env2])
+        pending = WatchDailyReconciler.prune(pending: pending, acknowledgedIDs: [env1, env2], now: now.addingTimeInterval(0.6))
+        XCTAssertTrue(pending.isEmpty)
+        let afterSecondAck = WatchDailyReconciler.resolve(
+            baseline: WatchDailySnapshot(dayKey: "2026-12-27", todayWaterML: 500, dailyWaterGoalML: 2500, waterUnitRaw: "ml", supplements: []),
+            pending: pending,
+            defaultGoalML: 2500,
+            defaultWaterUnitRaw: "ml",
+            fallbackDayKey: "2026-12-27"
+        )
+        XCTAssertEqual(afterSecondAck?.todayWaterML, 500)
+    }
+
+    func testRemoveWaterTrimsAndDeletesEntriesAndRespectsProGate() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+
+        let t1 = Date()
+        let t2 = t1.addingTimeInterval(10)
+        let e1 = WaterEntry(date: t1, amountML: 250, label: "Apple Watch")
+        let e2 = WaterEntry(date: t2, amountML: 500, label: "Apple Watch")
+        context.insert(e1)
+        context.insert(e2)
+        try context.save()
+
+        // Free tier cannot mutate hydration
+        WatchCommandProcessor.apply(.removeWater(amountML: 250, date: t2), in: context, entitlements: .free)
+        XCTAssertEqual((try context.fetch(FetchDescriptor<WaterEntry>())).reduce(0) { $0 + $1.amountML }, 750)
+
+        // Pro tier trims 250 ml from newest entry (500 -> 250)
+        WatchCommandProcessor.apply(.removeWater(amountML: 250, date: t2), in: context, entitlements: .pro)
+        var entries = try context.fetch(FetchDescriptor<WaterEntry>())
+        XCTAssertEqual(entries.count, 2)
+        XCTAssertEqual(entries.reduce(0) { $0 + $1.amountML }, 500)
+
+        // Removing 300 ml deletes the remaining 250 ml of e2 and trims 50 ml off e1 -> 200 ml left
+        WatchCommandProcessor.apply(.removeWater(amountML: 300, date: t2), in: context, entitlements: .pro)
+        entries = try context.fetch(FetchDescriptor<WaterEntry>())
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.amountML, 200)
+    }
 }

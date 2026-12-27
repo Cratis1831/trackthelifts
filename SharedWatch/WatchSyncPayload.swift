@@ -364,6 +364,10 @@ struct WatchDailySnapshot: Codable, Equatable {
         }
     }
 
+    var quickSubtractAmountML: Double {
+        quickPourPresets.first?.amountML ?? (isOunces ? 8 * 29.5735295625 : 250)
+    }
+
     func formattedWater(_ ml: Double) -> String {
         if isOunces {
             let oz = ml / 29.5735295625
@@ -373,6 +377,67 @@ struct WatchDailySnapshot: Codable, Equatable {
                 return String(format: "%.1f L", ml / 1000.0)
             }
             return "\(Int(round(ml))) ml"
+        }
+    }
+}
+
+// MARK: - Pending Daily Mutation Reconciliation (Prevents Rapid-Tap Flicker)
+
+enum WatchPendingDailyMutationKind: Codable, Equatable {
+    case addWater(Double)
+    case removeWater(Double)
+    case toggleSupplement(UUID, Bool)
+}
+
+struct WatchPendingDailyMutation: Codable, Equatable {
+    var envelopeID: UUID
+    var kind: WatchPendingDailyMutationKind
+    var sentAt: Date
+}
+
+enum WatchDailyReconciler {
+    /// Applies unacknowledged Watch mutations on top of the latest iPhone baseline so rapid
+    /// taps on Watch never bounce backwards when an earlier command's snapshot arrives first.
+    static func resolve(
+        baseline: WatchDailySnapshot?,
+        pending: [WatchPendingDailyMutation],
+        defaultGoalML: Double,
+        defaultWaterUnitRaw: String,
+        fallbackDayKey: String
+    ) -> WatchDailySnapshot? {
+        guard baseline != nil || !pending.isEmpty else { return nil }
+        var resolved = baseline ?? WatchDailySnapshot(
+            dayKey: fallbackDayKey,
+            todayWaterML: 0,
+            dailyWaterGoalML: defaultGoalML,
+            waterUnitRaw: defaultWaterUnitRaw,
+            supplements: []
+        )
+
+        for mutation in pending {
+            switch mutation.kind {
+            case .addWater(let amountML):
+                resolved.todayWaterML += amountML
+            case .removeWater(let amountML):
+                resolved.todayWaterML = max(0, resolved.todayWaterML - amountML)
+            case .toggleSupplement(let suppID, let isTaken):
+                if let idx = resolved.supplements.firstIndex(where: { $0.id == suppID }) {
+                    resolved.supplements[idx].isTakenToday = isTaken
+                }
+            }
+        }
+        return resolved
+    }
+
+    static func prune(
+        pending: [WatchPendingDailyMutation],
+        acknowledgedIDs: Set<UUID>,
+        now: Date = .now,
+        maxAge: TimeInterval = 20
+    ) -> [WatchPendingDailyMutation] {
+        pending.filter { mutation in
+            !acknowledgedIDs.contains(mutation.envelopeID)
+                && now.timeIntervalSince(mutation.sentAt) < maxAge
         }
     }
 }
@@ -388,6 +453,9 @@ struct WatchSyncSnapshot: Codable, Equatable {
     var activeWorkout: WatchWorkoutState?
     var restTimer: WatchRestTimerState?
     var daily: WatchDailySnapshot?
+    /// Recent `WatchCommandEnvelope.id` values already committed by iPhone, so Watch can drop
+    /// acknowledged optimistic edits while keeping still-in-flight taps intact.
+    var acknowledgedCommandIDs: [UUID]?
 
     static let empty = WatchSyncSnapshot(
         timestamp: .distantPast,
@@ -397,7 +465,8 @@ struct WatchSyncSnapshot: Codable, Equatable {
         exercises: [],
         activeWorkout: nil,
         restTimer: nil,
-        daily: nil
+        daily: nil,
+        acknowledgedCommandIDs: nil
     )
 
     func encodedDictionary() -> [String: Any]? {
@@ -463,6 +532,7 @@ enum WatchCommand: Codable, Equatable {
     case adjustRestTimer(endDate: Date)
     case cancelRestTimer
     case logWater(entryID: UUID, amountML: Double, date: Date)
+    case removeWater(amountML: Double, date: Date)
     case toggleSupplement(supplementID: UUID, date: Date, isTaken: Bool)
 }
 

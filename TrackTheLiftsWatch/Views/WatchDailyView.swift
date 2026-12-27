@@ -69,7 +69,26 @@ struct WatchDailyView: View {
                         .foregroundStyle(WatchDesign.textSecondary)
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
+
+                if snapshot.todayWaterML > 0 {
+                    Button {
+                        store.removeWater(amountML: snapshot.quickSubtractAmountML)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(WatchDesign.textSecondary)
+                            .frame(width: 26, height: 26)
+                            .background(WatchDesign.elevatedSurface)
+                            .clipShape(Circle())
+                            .overlay {
+                                Circle()
+                                    .strokeBorder(WatchDesign.border, lineWidth: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Subtract water")
+                }
             }
 
             // First two quick-pour presets for fast 1-tap logging

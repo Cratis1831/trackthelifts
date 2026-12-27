@@ -61,6 +61,10 @@ final class WatchStore: NSObject {
     private var session: WCSession?
     @ObservationIgnored
     private var restTimerCompletionTask: Task<Void, Never>?
+    @ObservationIgnored
+    private var phoneDailyBaseline: WatchDailySnapshot?
+    @ObservationIgnored
+    private var pendingDailyMutations: [WatchPendingDailyMutation] = []
 
     private override init() {
         super.init()
@@ -125,10 +129,11 @@ final class WatchStore: NSObject {
         sendCommand(.requestSync, durable: false)
     }
 
-    private func sendCommand(_ command: WatchCommand, durable: Bool = true) {
-        guard let session, session.activationState == .activated else { return }
+    @discardableResult
+    private func sendCommand(_ command: WatchCommand, durable: Bool = true) -> UUID {
         let envelope = WatchCommandEnvelope(command: command)
-        guard let payload = envelope.encodedDictionary() else { return }
+        guard let session, session.activationState == .activated else { return envelope.id }
+        guard let payload = envelope.encodedDictionary() else { return envelope.id }
 
         if session.isReachable {
             session.sendMessage(payload, replyHandler: nil) { [weak self] _ in
@@ -139,6 +144,7 @@ final class WatchStore: NSObject {
         } else if durable {
             session.transferUserInfo(payload)
         }
+        return envelope.id
     }
 
     // MARK: - Workout Lifecycle
@@ -564,36 +570,67 @@ final class WatchStore: NSObject {
         guard entitlements.canUseHydrationTracking, amountML > 0 else { return }
         let now = Date()
         let entryID = UUID()
+        let envelopeID = sendCommand(.logWater(entryID: entryID, amountML: amountML, date: now))
 
-        if var currentDaily = daily {
-            currentDaily.todayWaterML += amountML
-            daily = currentDaily
-        } else {
-            daily = WatchDailySnapshot(
-                dayKey: Self.dayKey(from: now),
-                todayWaterML: amountML,
-                dailyWaterGoalML: preferences.dailyWaterGoalML,
-                waterUnitRaw: preferences.waterUnitRaw,
-                supplements: []
-            )
-        }
-
+        pendingDailyMutations.append(WatchPendingDailyMutation(
+            envelopeID: envelopeID,
+            kind: .addWater(amountML),
+            sentAt: now
+        ))
+        refreshResolvedDaily(now: now)
         publishWidgetState()
         playHaptic(.success)
-        sendCommand(.logWater(entryID: entryID, amountML: amountML, date: now))
+    }
+
+    func removeWater(amountML: Double) {
+        guard entitlements.canUseHydrationTracking, amountML > 0 else { return }
+        let currentML = daily?.todayWaterML ?? 0
+        guard currentML > 0 else { return }
+
+        let actualRemoveML = min(amountML, currentML)
+        let now = Date()
+        let envelopeID = sendCommand(.removeWater(amountML: actualRemoveML, date: now))
+
+        pendingDailyMutations.append(WatchPendingDailyMutation(
+            envelopeID: envelopeID,
+            kind: .removeWater(actualRemoveML),
+            sentAt: now
+        ))
+        refreshResolvedDaily(now: now)
+        publishWidgetState()
+        playHaptic(.click)
     }
 
     func toggleSupplement(id: UUID) {
-        guard entitlements.canUseSupplementTracking, var currentDaily = daily else { return }
+        guard entitlements.canUseSupplementTracking, let currentDaily = daily else { return }
         guard let index = currentDaily.supplements.firstIndex(where: { $0.id == id }) else { return }
 
+        let now = Date()
         let newValue = !currentDaily.supplements[index].isTakenToday
-        currentDaily.supplements[index].isTakenToday = newValue
-        daily = currentDaily
+        let envelopeID = sendCommand(.toggleSupplement(supplementID: id, date: now, isTaken: newValue))
 
+        pendingDailyMutations.append(WatchPendingDailyMutation(
+            envelopeID: envelopeID,
+            kind: .toggleSupplement(id, newValue),
+            sentAt: now
+        ))
+        refreshResolvedDaily(now: now)
         publishWidgetState()
         playHaptic(newValue ? .success : .click)
-        sendCommand(.toggleSupplement(supplementID: id, date: Date(), isTaken: newValue))
+    }
+
+    private func refreshResolvedDaily(now: Date = .now) {
+        guard entitlements.hasAnyDailyAccess else {
+            daily = nil
+            return
+        }
+        daily = WatchDailyReconciler.resolve(
+            baseline: phoneDailyBaseline,
+            pending: pendingDailyMutations,
+            defaultGoalML: preferences.dailyWaterGoalML,
+            defaultWaterUnitRaw: preferences.waterUnitRaw,
+            fallbackDayKey: Self.dayKey(from: now)
+        )
     }
 
     // MARK: - Applying Snapshots from iPhone
@@ -605,7 +642,14 @@ final class WatchStore: NSObject {
         if !snapshot.exercises.isEmpty {
             exercises = snapshot.exercises
         }
-        daily = snapshot.entitlements.hasAnyDailyAccess ? snapshot.daily : nil
+
+        let ackSet = Set(snapshot.acknowledgedCommandIDs ?? [])
+        pendingDailyMutations = WatchDailyReconciler.prune(
+            pending: pendingDailyMutations,
+            acknowledgedIDs: ackSet
+        )
+        phoneDailyBaseline = snapshot.entitlements.hasAnyDailyAccess ? snapshot.daily : nil
+        refreshResolvedDaily()
 
         // Reconcile active workout:
         // - If Phone has an active workout, adopt it (unless Watch has a newer local edit on the same workout).
@@ -679,7 +723,8 @@ final class WatchStore: NSObject {
             if !cached.exercises.isEmpty {
                 exercises = cached.exercises
             }
-            daily = cached.entitlements.hasAnyDailyAccess ? cached.daily : nil
+            phoneDailyBaseline = cached.entitlements.hasAnyDailyAccess ? cached.daily : nil
+            refreshResolvedDaily()
             if let cachedTimer = cached.restTimer, cachedTimer.isRunning {
                 restTimer = cachedTimer
                 scheduleRestTimerCompletionHaptic(for: cachedTimer.endDate)
