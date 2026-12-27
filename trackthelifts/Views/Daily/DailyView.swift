@@ -41,6 +41,7 @@ struct DailyView: View {
 
     @State private var selectedProFeature: ProFeature?
     @State private var showingQuickWeightSheet = false
+    @State private var hydrationCelebration: HydrationGoalCelebration?
 
     private var todayKey: String { DateKey.string(from: Date()) }
 
@@ -122,6 +123,12 @@ struct DailyView: View {
             }
         }
         .proPaywall(feature: $selectedProFeature)
+        .fullScreenCover(item: $hydrationCelebration) { celebration in
+            HydrationGoalCelebrationView(celebration: celebration) {
+                hydrationCelebration = nil
+            }
+            .preferredColorScheme(.dark)
+        }
     }
 
     // MARK: - Header
@@ -444,6 +451,25 @@ struct DailyView: View {
                     }
                     .buttonStyle(.plain)
                 }
+
+                if todayWaterML > 0 {
+                    Button {
+                        subtractWater(amountML: unit.quickSubtractPreset.amountML)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.appTextSecondary)
+                            .frame(width: 40, height: 40)
+                            .background(Color.appElevatedSurface)
+                            .clipShape(RoundedRectangle(cornerRadius: AppDesign.compactRadius, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: AppDesign.compactRadius, style: .continuous)
+                                    .strokeBorder(Color.appBorder, lineWidth: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Subtract \(unit.quickSubtractPreset.label)")
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
@@ -525,8 +551,23 @@ struct DailyView: View {
 
         if reachedGoalNow {
             Haptics.success()
+            let unit = dailyPreferences.waterUnit
+            let newTotal = todayWaterML + amountML
+            withAnimation(.easeOut(duration: 0.22)) {
+                hydrationCelebration = HydrationGoalCelebration(
+                    totalFormatted: unit.format(newTotal),
+                    goalFormatted: unit.format(dailyPreferences.dailyWaterGoalML)
+                )
+            }
         } else {
             Haptics.impact(.light)
+        }
+    }
+
+    private func subtractWater(amountML: Double) {
+        if WaterEntry.removeWater(amountML: amountML, in: modelContext) {
+            Haptics.impact(.light)
+            WatchConnectivityManager.shared.syncToWatch()
         }
     }
 

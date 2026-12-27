@@ -21,6 +21,7 @@ struct HydrationTrackerView: View {
 
     @State private var showingCustomSheet = false
     @State private var showNotificationDeniedAlert = false
+    @State private var goalCelebration: HydrationGoalCelebration?
 
     private var unit: WaterUnit { dailyPreferences.waterUnit }
 
@@ -106,6 +107,12 @@ struct HydrationTrackerView: View {
             Button("OK") { }
         } message: {
             Text("Enable notifications for ForgeLyte Lift in iOS Settings to receive hydration reminders.")
+        }
+        .fullScreenCover(item: $goalCelebration) { celebration in
+            HydrationGoalCelebrationView(celebration: celebration) {
+                goalCelebration = nil
+            }
+            .preferredColorScheme(.dark)
         }
     }
 
@@ -198,6 +205,25 @@ struct HydrationTrackerView: View {
                         .foregroundColor(.appTextSecondary)
                 }
                 Spacer()
+                if todayTotalML > 0 {
+                    Button {
+                        subtractWater(amountML: unit.quickSubtractPreset.amountML)
+                    } label: {
+                        Text(unit.quickSubtractPreset.label)
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            .foregroundColor(.appTextSecondary)
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 9)
+                            .background(Color.appElevatedSurface)
+                            .clipShape(RoundedRectangle(cornerRadius: AppDesign.compactRadius, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: AppDesign.compactRadius, style: .continuous)
+                                    .strokeBorder(Color.appBorder, lineWidth: 1)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Subtract \(unit.quickSubtractPreset.label)")
+                }
                 Button {
                     showingCustomSheet = true
                 } label: {
@@ -514,8 +540,22 @@ struct HydrationTrackerView: View {
 
         if reachedGoalNow {
             Haptics.success()
+            let newTotal = todayTotalML + amountML
+            withAnimation(.easeOut(duration: 0.22)) {
+                goalCelebration = HydrationGoalCelebration(
+                    totalFormatted: unit.format(newTotal),
+                    goalFormatted: unit.format(dailyPreferences.dailyWaterGoalML)
+                )
+            }
         } else {
             Haptics.impact(.light)
+        }
+    }
+
+    private func subtractWater(amountML: Double) {
+        if WaterEntry.removeWater(amountML: amountML, in: modelContext) {
+            Haptics.impact(.light)
+            WatchConnectivityManager.shared.syncToWatch()
         }
     }
 

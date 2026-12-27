@@ -453,34 +453,7 @@ enum WatchCommandProcessor {
 
         case .removeWater(let amountML, let date):
             guard entitlements.canUseHydrationTracking, amountML > 0 else { return result }
-            let dayKey = DateKey.string(from: date)
-            let descriptor = FetchDescriptor<WaterEntry>(
-                predicate: #Predicate { !$0.isDeleted && $0.dayKey == dayKey },
-                sortBy: [
-                    SortDescriptor(\.date, order: .reverse),
-                    SortDescriptor(\.createdAt, order: .reverse),
-                ]
-            )
-            let todayEntries = (try? context.fetch(descriptor)) ?? []
-            var remainingToRemove = amountML
-            var didModify = false
-
-            for entry in todayEntries where remainingToRemove > 0.5 {
-                if entry.amountML <= remainingToRemove + 0.5 {
-                    remainingToRemove = max(0, remainingToRemove - entry.amountML)
-                    context.delete(entry)
-                    didModify = true
-                } else {
-                    entry.amountML -= remainingToRemove
-                    entry.updatedAt = .now
-                    remainingToRemove = 0
-                    didModify = true
-                }
-            }
-
-            if didModify {
-                try? context.save()
-            }
+            WaterEntry.removeWater(amountML: amountML, on: date, in: context)
 
         case .toggleSupplement(let supplementID, let date, let isTaken):
             guard entitlements.canUseSupplementTracking else { return result }
