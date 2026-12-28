@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.ashkansdev.track-the-lifts.watch</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>forgelytewatch</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>ForgeLyte Lift reads your live heart rate and active calories during workouts on Apple Watch.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>ForgeLyte Lift saves your completed strength workouts to Apple Health.</string>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>workout-processing</string>
+	</array>
+</dict>
+</plist>

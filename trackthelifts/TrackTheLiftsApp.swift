@@ -21,9 +21,11 @@ struct TrackTheLiftsApp: App {
             await RevenueCatService.shared.configure(apiKey: "appl_ZGXYqMVdOsnpcpehmvbnAmriXcW")
         }
 
-        _modelContainer = State(initialValue: Self.makeModelContainer(
+        let container = Self.makeModelContainer(
             syncActive: CloudSyncPreference.shared.isSyncActive
-        ))
+        )
+        _modelContainer = State(initialValue: container)
+        WatchConnectivityManager.shared.configure(modelContainer: container)
     }
 
     var body: some Scene {
@@ -31,6 +33,12 @@ struct TrackTheLiftsApp: App {
             ContentView()
                 .environmentObject(revenueCatService)
                 .preferredColorScheme(.dark)
+                .onReceive(
+                    NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
+                        .receive(on: DispatchQueue.main)
+                ) { _ in
+                    WatchConnectivityManager.shared.syncToWatch()
+                }
                 .onReceive(
                     NotificationCenter.default.publisher(for: CloudSyncPreference.didChangeNotification)
                         .receive(on: DispatchQueue.main)

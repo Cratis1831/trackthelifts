@@ -16,12 +16,14 @@ struct ContentView: View {
 
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.openURL) private var openURL
     @Environment(\.requestReview) private var requestReview
     @EnvironmentObject private var revenueCatService: RevenueCatService
     @State private var selectedTab: AppTab = .profile
     @State private var isSettingsPresented = false
     private var cloudSyncPreference = CloudSyncPreference.shared
     private var whatsNewPreference = WhatsNewPreference.shared
+    private var watchCompanionStatus = WatchCompanionStatus.shared
 
     var body: some View {
         ZStack {
@@ -46,9 +48,16 @@ struct ContentView: View {
                     .zIndex(0.5)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+
+            if showsWatchCompanionAnnouncement {
+                watchCompanionAnnouncementCard
+                    .zIndex(0.45)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
         .animation(.easeOut(duration: 0.3), value: hasCompletedOnboarding)
         .animation(.easeOut(duration: 0.25), value: showsCloudSyncAnnouncement)
+        .animation(.easeOut(duration: 0.25), value: showsWatchCompanionAnnouncement)
         .sheet(isPresented: whatsNewSheetBinding) {
             if let release = ReleaseCatalog.current {
                 WhatsNewUpdateSheet(release: release) {
@@ -165,6 +174,17 @@ struct ContentView: View {
             && !cloudSyncPreference.isEnabled
     }
 
+    private var showsWatchCompanionAnnouncement: Bool {
+        WatchCompanionDiscoveryPolicy.shouldShowInstallBanner(
+            hasCompletedOnboarding: hasCompletedOnboarding,
+            showsWhatsNew: showsWhatsNew,
+            showsCloudSyncAnnouncement: showsCloudSyncAnnouncement,
+            isPaired: watchCompanionStatus.isPaired,
+            isWatchAppInstalled: watchCompanionStatus.isWatchAppInstalled,
+            hasSeenAnnouncement: watchCompanionStatus.hasSeenAnnouncement
+        )
+    }
+
     private var showsWhatsNew: Bool {
         whatsNewPreference.shouldPresent(hasCompletedOnboarding: hasCompletedOnboarding)
     }
@@ -218,6 +238,60 @@ struct ContentView: View {
                 isSettingsPresented = true
             } label: {
                 Text("Open Settings")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.appAccent)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color.appSurface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16)
+                        .strokeBorder(Color.appBorder, lineWidth: 1)
+                )
+        )
+        .padding(.horizontal, 16)
+        .padding(.bottom, 60)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+    }
+
+    private var watchCompanionAnnouncementCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "applewatch")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(.appAccent)
+
+                Text("Available on Apple Watch")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.appTextPrimary)
+
+                Spacer()
+
+                Button {
+                    watchCompanionStatus.hasSeenAnnouncement = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.appTextSecondary)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Text("Log sets, run automatic rest timers, and track live heart rate right from your wrist. Install ForgeLyte Lift in the Watch app.")
+                .font(.system(size: 13))
+                .foregroundColor(.appTextSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                watchCompanionStatus.hasSeenAnnouncement = true
+                openURL(AppLinks.appleWatchApp)
+            } label: {
+                Text("Open Watch App")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(.appAccent)
             }

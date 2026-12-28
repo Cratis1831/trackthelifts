@@ -78,6 +78,15 @@ enum WaterUnit: String, CaseIterable, Identifiable {
             ]
         }
     }
+
+    var quickSubtractPreset: (label: String, amountML: Double) {
+        switch self {
+        case .ml:
+            return ("−250 ml", 250)
+        case .oz:
+            return ("−8 oz", 8 * Self.mlPerFluidOunce)
+        }
+    }
 }
 
 /// All attributes carry default values for CloudKit compatibility.
@@ -117,5 +126,46 @@ final class WaterEntry {
         self.isDeleted = isDeleted
         self.cloudKitRecordID = cloudKitRecordID
         self.lastSyncDate = lastSyncDate
+    }
+
+    /// Subtracts `amountML` from today's hydration log by deleting or trimming the most recent
+    /// `WaterEntry` rows first, keeping Today's Log and 7-day charts free of negative rows.
+    @MainActor
+    @discardableResult
+    static func removeWater(
+        amountML: Double,
+        on date: Date = .now,
+        in context: ModelContext
+    ) -> Bool {
+        guard amountML > 0 else { return false }
+        let dayKey = DateKey.string(from: date)
+        let descriptor = FetchDescriptor<WaterEntry>(
+            predicate: #Predicate { !$0.isDeleted && $0.dayKey == dayKey },
+            sortBy: [
+                SortDescriptor(\.date, order: .reverse),
+                SortDescriptor(\.createdAt, order: .reverse),
+            ]
+        )
+        let todayEntries = (try? context.fetch(descriptor)) ?? []
+        var remainingToRemove = amountML
+        var didModify = false
+
+        for entry in todayEntries where remainingToRemove > 0.5 {
+            if entry.amountML <= remainingToRemove + 0.5 {
+                remainingToRemove = max(0, remainingToRemove - entry.amountML)
+                context.delete(entry)
+                didModify = true
+            } else {
+                entry.amountML -= remainingToRemove
+                entry.updatedAt = .now
+                remainingToRemove = 0
+                didModify = true
+            }
+        }
+
+        if didModify {
+            try? context.save()
+        }
+        return didModify
     }
 }

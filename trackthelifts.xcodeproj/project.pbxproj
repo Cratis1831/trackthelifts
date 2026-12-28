@@ -25,6 +25,15 @@
 		7A9000113200000100000001 /* PrebuiltRoutineCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A9000123200000100000001 /* PrebuiltRoutineCatalogTests.swift */; };
 		7AA000113300000100000001 /* WorkoutShareSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AA000123300000100000001 /* WorkoutShareSummaryTests.swift */; };
 		7AB000113400000100000001 /* DailyTrackersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB000123400000100000001 /* DailyTrackersTests.swift */; };
+		7AC000203500000100000001 /* WatchSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC000213500000100000001 /* WatchSyncTests.swift */; };
+		7AC000223500000100000001 /* WatchSyncPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC000243500000100000001 /* WatchSyncPayload.swift */; };
+		7AC000233500000100000001 /* WatchAppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC000253500000100000001 /* WatchAppTheme.swift */; };
+		7AC000263500000100000001 /* WatchSyncPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC000243500000100000001 /* WatchSyncPayload.swift */; };
+		7AC000273500000100000001 /* WatchAppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC000253500000100000001 /* WatchAppTheme.swift */; };
+		7AC000283500000100000001 /* WatchSyncPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC000243500000100000001 /* WatchSyncPayload.swift */; };
+		7AC000293500000100000001 /* WatchAppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AC000253500000100000001 /* WatchAppTheme.swift */; };
+		7AC0000F3500000100000001 /* TrackTheLiftsWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 7AC000013500000100000001 /* TrackTheLiftsWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7AD0000F3500000100000001 /* TrackTheLiftsWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7AD000013500000100000001 /* TrackTheLiftsWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7A40000F30D0000100000001 /* TrackTheLiftsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7A40000130D0000100000001 /* TrackTheLiftsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -43,6 +52,20 @@
 			remoteGlobalIDString = 7A40000430D0000100000001;
 			remoteInfo = TrackTheLiftsWidgets;
 		};
+		7AC000103500000100000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 41E8F99D2E57804200D8D36F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AC000043500000100000001;
+			remoteInfo = TrackTheLiftsWatch;
+		};
+		7AD000103500000100000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 41E8F99D2E57804200D8D36F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AD000043500000100000001;
+			remoteInfo = TrackTheLiftsWatchWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -53,6 +76,28 @@
 			dstSubfolderSpec = 13;
 			files = (
 				7A40000F30D0000100000001 /* TrackTheLiftsWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC0000E3500000100000001 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				7AC0000F3500000100000001 /* TrackTheLiftsWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AD0000E3500000100000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7AD0000F3500000100000001 /* TrackTheLiftsWatchWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -77,6 +122,11 @@
 		7A9000123200000100000001 /* PrebuiltRoutineCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrebuiltRoutineCatalogTests.swift; sourceTree = "<group>"; };
 		7AA000123300000100000001 /* WorkoutShareSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutShareSummaryTests.swift; sourceTree = "<group>"; };
 		7AB000123400000100000001 /* DailyTrackersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyTrackersTests.swift; sourceTree = "<group>"; };
+		7AC000213500000100000001 /* WatchSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSyncTests.swift; sourceTree = "<group>"; };
+		7AC000243500000100000001 /* WatchSyncPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchSyncPayload.swift; path = SharedWatch/WatchSyncPayload.swift; sourceTree = "<group>"; };
+		7AC000253500000100000001 /* WatchAppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WatchAppTheme.swift; path = SharedWatch/WatchAppTheme.swift; sourceTree = "<group>"; };
+		7AC000013500000100000001 /* TrackTheLiftsWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrackTheLiftsWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7AD000013500000100000001 /* TrackTheLiftsWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TrackTheLiftsWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A40000B30D0000100000001 /* RestTimerActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RestTimerActivityAttributes.swift; path = TrackTheLiftsWidgets/RestTimerActivityAttributes.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -87,6 +137,22 @@
 				Info.plist,
 			);
 			target = 7A40000430D0000100000001 /* TrackTheLiftsWidgets */;
+		};
+		7AC000033500000100000001 /* Exceptions for "TrackTheLiftsWatch" folder in "TrackTheLiftsWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				TrackTheLiftsWatch.entitlements,
+			);
+			target = 7AC000043500000100000001 /* TrackTheLiftsWatch */;
+		};
+		7AD000033500000100000001 /* Exceptions for "TrackTheLiftsWatchWidgets" folder in "TrackTheLiftsWatchWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				TrackTheLiftsWatchWidgets.entitlements,
+			);
+			target = 7AD000043500000100000001 /* TrackTheLiftsWatchWidgets */;
 		};
 		41E8F9F12E5780B300D8D36F /* Exceptions for "trackthelifts" folder in "trackthelifts" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -104,6 +170,7 @@
 				Tests/SubscriptionAccessPolicyTests.swift,
 				Tests/WorkoutShareSummaryTests.swift,
 				Tests/DailyTrackersTests.swift,
+				Tests/WatchSyncTests.swift,
 				trackthelifts.entitlements,
 			);
 			target = 41E8F9A42E57804200D8D36F /* trackthelifts */;
@@ -125,6 +192,22 @@
 				7A40000330D0000100000001 /* Exceptions for "TrackTheLiftsWidgets" folder in "TrackTheLiftsWidgets" target */,
 			);
 			path = TrackTheLiftsWidgets;
+			sourceTree = "<group>";
+		};
+		7AC000023500000100000001 /* TrackTheLiftsWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7AC000033500000100000001 /* Exceptions for "TrackTheLiftsWatch" folder in "TrackTheLiftsWatch" target */,
+			);
+			path = TrackTheLiftsWatch;
+			sourceTree = "<group>";
+		};
+		7AD000023500000100000001 /* TrackTheLiftsWatchWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7AD000033500000100000001 /* Exceptions for "TrackTheLiftsWatchWidgets" folder in "TrackTheLiftsWatchWidgets" target */,
+			);
+			path = TrackTheLiftsWatchWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -154,6 +237,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7AC000063500000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AD000063500000100000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -162,7 +259,11 @@
 			children = (
 				41E8F9A72E57804200D8D36F /* trackthelifts */,
 				7A40000230D0000100000001 /* TrackTheLiftsWidgets */,
+				7AC000023500000100000001 /* TrackTheLiftsWatch */,
+				7AD000023500000100000001 /* TrackTheLiftsWatchWidgets */,
 				7A40000B30D0000100000001 /* RestTimerActivityAttributes.swift */,
+				7AC000243500000100000001 /* WatchSyncPayload.swift */,
+				7AC000253500000100000001 /* WatchAppTheme.swift */,
 				7A10000530A0000100000001 /* trackthelifts/Tests */,
 				41E8F9A62E57804200D8D36F /* Products */,
 				41E8F9B32E57805500D8D36F /* IAP.md */,
@@ -176,6 +277,8 @@
 				41E8F9A52E57804200D8D36F /* trackthelifts.app */,
 				7A10000430A0000100000001 /* tracktheliftsTests.xctest */,
 				7A40000130D0000100000001 /* TrackTheLiftsWidgets.appex */,
+				7AC000013500000100000001 /* TrackTheLiftsWatch.app */,
+				7AD000013500000100000001 /* TrackTheLiftsWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -195,6 +298,7 @@
 				7A9000123200000100000001 /* PrebuiltRoutineCatalogTests.swift */,
 				7AA000123300000100000001 /* WorkoutShareSummaryTests.swift */,
 				7AB000123400000100000001 /* DailyTrackersTests.swift */,
+				7AC000213500000100000001 /* WatchSyncTests.swift */,
 			);
 			path = trackthelifts/Tests;
 			sourceTree = "<group>";
@@ -210,11 +314,13 @@
 				41E8F9A22E57804200D8D36F /* Frameworks */,
 				41E8F9A32E57804200D8D36F /* Resources */,
 				7A40000E30D0000100000001 /* Embed Foundation Extensions */,
+				7AC0000E3500000100000001 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				7A40001130D0000100000001 /* PBXTargetDependency */,
+				7AC000113500000100000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				41E8F9A72E57804200D8D36F /* trackthelifts */,
@@ -228,6 +334,52 @@
 			productName = trackthelifts;
 			productReference = 41E8F9A52E57804200D8D36F /* trackthelifts.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7AC000043500000100000001 /* TrackTheLiftsWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AC000083500000100000001 /* Build configuration list for PBXNativeTarget "TrackTheLiftsWatch" */;
+			buildPhases = (
+				7AC000053500000100000001 /* Sources */,
+				7AC000063500000100000001 /* Frameworks */,
+				7AC000073500000100000001 /* Resources */,
+				7AD0000E3500000100000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7AD000113500000100000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7AC000023500000100000001 /* TrackTheLiftsWatch */,
+			);
+			name = TrackTheLiftsWatch;
+			packageProductDependencies = (
+			);
+			productName = TrackTheLiftsWatch;
+			productReference = 7AC000013500000100000001 /* TrackTheLiftsWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7AD000043500000100000001 /* TrackTheLiftsWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AD000083500000100000001 /* Build configuration list for PBXNativeTarget "TrackTheLiftsWatchWidgets" */;
+			buildPhases = (
+				7AD000053500000100000001 /* Sources */,
+				7AD000063500000100000001 /* Frameworks */,
+				7AD000073500000100000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7AD000023500000100000001 /* TrackTheLiftsWatchWidgets */,
+			);
+			name = TrackTheLiftsWatchWidgets;
+			packageProductDependencies = (
+			);
+			productName = TrackTheLiftsWatchWidgets;
+			productReference = 7AD000013500000100000001 /* TrackTheLiftsWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		7A40000430D0000100000001 /* TrackTheLiftsWidgets */ = {
 			isa = PBXNativeTarget;
@@ -310,6 +462,8 @@
 			targets = (
 				41E8F9A42E57804200D8D36F /* trackthelifts */,
 				7A40000430D0000100000001 /* TrackTheLiftsWidgets */,
+				7AC000043500000100000001 /* TrackTheLiftsWatch */,
+				7AD000043500000100000001 /* TrackTheLiftsWatchWidgets */,
 				7A10000930A0000100000001 /* tracktheliftsTests */,
 			);
 		};
@@ -339,6 +493,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7AC000073500000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AD000073500000100000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -347,6 +515,26 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A40000D30D0000100000001 /* RestTimerActivityAttributes.swift in Sources */,
+				7AC000223500000100000001 /* WatchSyncPayload.swift in Sources */,
+				7AC000233500000100000001 /* WatchAppTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC000053500000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7AC000263500000100000001 /* WatchSyncPayload.swift in Sources */,
+				7AC000273500000100000001 /* WatchAppTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AD000053500000100000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7AC000283500000100000001 /* WatchSyncPayload.swift in Sources */,
+				7AC000293500000100000001 /* WatchAppTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -373,6 +561,7 @@
 				7A9000113200000100000001 /* PrebuiltRoutineCatalogTests.swift in Sources */,
 				7AA000113300000100000001 /* WorkoutShareSummaryTests.swift in Sources */,
 				7AB000113400000100000001 /* DailyTrackersTests.swift in Sources */,
+				7AC000203500000100000001 /* WatchSyncTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -388,6 +577,16 @@
 			isa = PBXTargetDependency;
 			target = 7A40000430D0000100000001 /* TrackTheLiftsWidgets */;
 			targetProxy = 7A40001030D0000100000001 /* PBXContainerItemProxy */;
+		};
+		7AC000113500000100000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AC000043500000100000001 /* TrackTheLiftsWatch */;
+			targetProxy = 7AC000103500000100000001 /* PBXContainerItemProxy */;
+		};
+		7AD000113500000100000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AD000043500000100000001 /* TrackTheLiftsWatchWidgets */;
+			targetProxy = 7AD000103500000100000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -538,7 +737,7 @@
 			"$(inherited)",
 			"@executable_path/Frameworks",
 		);
-		"MARKETING_VERSION" = "2.0.0";
+		"MARKETING_VERSION" = "2.1.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
@@ -577,7 +776,7 @@
 			"$(inherited)",
 			"@executable_path/Frameworks",
 		);
-		"MARKETING_VERSION" = "2.0.0";
+		"MARKETING_VERSION" = "2.1.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SUPPORTED_PLATFORMS" = "iphoneos iphonesimulator";
@@ -606,7 +805,7 @@
 			"@executable_path/Frameworks",
 			"@executable_path/../../Frameworks",
 		);
-		"MARKETING_VERSION" = "2.0.0";
+		"MARKETING_VERSION" = "2.1.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts.Widgets";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SKIP_INSTALL" = YES;
@@ -636,7 +835,7 @@
 			"@executable_path/Frameworks",
 			"@executable_path/../../Frameworks",
 		);
-		"MARKETING_VERSION" = "2.0.0";
+		"MARKETING_VERSION" = "2.1.0";
 		"PRODUCT_BUNDLE_IDENTIFIER" = "com.ashkansdev.track-the-lifts.Widgets";
 		"PRODUCT_NAME" = "$(TARGET_NAME)";
 		"SKIP_INSTALL" = YES;
@@ -697,6 +896,128 @@
 			};
 			name = Release;
 		};
+		7AC000093500000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TrackTheLiftsWatch/TrackTheLiftsWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X4Y9269GC5;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TrackTheLiftsWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ForgeLyte Lift";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.ashkansdev.track-the-lifts";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ashkansdev.track-the-lifts.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		7AC0000A3500000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = TrackTheLiftsWatch/TrackTheLiftsWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X4Y9269GC5;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TrackTheLiftsWatch/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ForgeLyte Lift";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "com.ashkansdev.track-the-lifts";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ashkansdev.track-the-lifts.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		7AD000093500000100000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TrackTheLiftsWatchWidgets/TrackTheLiftsWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X4Y9269GC5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TrackTheLiftsWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ForgeLyte Lift";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ashkansdev.track-the-lifts.watchkitapp.Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		7AD0000A3500000100000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TrackTheLiftsWatchWidgets/TrackTheLiftsWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X4Y9269GC5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TrackTheLiftsWatchWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ForgeLyte Lift";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.ashkansdev.track-the-lifts.watchkitapp.Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -732,6 +1053,24 @@
 			buildConfigurations = (
 				7A10000B30A0000100000001 /* Debug */,
 				7A10000C30A0000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7AC000083500000100000001 /* Build configuration list for PBXNativeTarget "TrackTheLiftsWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AC000093500000100000001 /* Debug */,
+				7AC0000A3500000100000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7AD000083500000100000001 /* Build configuration list for PBXNativeTarget "TrackTheLiftsWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AD000093500000100000001 /* Debug */,
+				7AD0000A3500000100000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

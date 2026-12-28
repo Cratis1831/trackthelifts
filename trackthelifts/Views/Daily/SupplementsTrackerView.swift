@@ -337,6 +337,7 @@ struct SupplementsTrackerView: View {
         }
         supplement.updatedAt = .now
         try? modelContext.save()
+        WatchConnectivityManager.shared.syncToWatch()
     }
 
     private func addPreset(_ preset: SupplementPreset) {
@@ -352,6 +353,7 @@ struct SupplementsTrackerView: View {
         )
         modelContext.insert(item)
         try? modelContext.save()
+        WatchConnectivityManager.shared.syncToWatch()
         AnalyticsService.track(.supplementSaved(source: .preset, hasReminder: false))
     }
 
@@ -360,5 +362,6 @@ struct SupplementsTrackerView: View {
         NotificationService.shared.removeSupplementReminder(id: supplement.id)
         modelContext.delete(supplement)
         try? modelContext.save()
+        WatchConnectivityManager.shared.syncToWatch()
     }
 }

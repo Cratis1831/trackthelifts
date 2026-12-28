@@ -31,11 +31,17 @@ final class DailyTrackerPreferences {
     private let lastHealthKitWeightSyncKey = "lastHealthKitWeightSyncDate"
 
     var waterUnit: WaterUnit {
-        didSet { userDefaults.set(waterUnit.rawValue, forKey: waterUnitKey) }
+        didSet {
+            userDefaults.set(waterUnit.rawValue, forKey: waterUnitKey)
+            Task { @MainActor in WatchConnectivityManager.shared.syncToWatch() }
+        }
     }
 
     var dailyWaterGoalML: Double {
-        didSet { userDefaults.set(dailyWaterGoalML, forKey: dailyWaterGoalMLKey) }
+        didSet {
+            userDefaults.set(dailyWaterGoalML, forKey: dailyWaterGoalMLKey)
+            Task { @MainActor in WatchConnectivityManager.shared.syncToWatch() }
+        }
     }
 
     var waterRemindersEnabled: Bool {

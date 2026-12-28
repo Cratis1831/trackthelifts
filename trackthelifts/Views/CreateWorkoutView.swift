@@ -98,6 +98,7 @@ struct CreateWorkoutView: View {
 
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch()
             Haptics.impact(.light)
         } catch {
             print("Failed to reorder exercises: \(error)")
@@ -479,6 +480,7 @@ struct CreateWorkoutView: View {
 
                         do {
                             try modelContext.save()
+                            WatchConnectivityManager.shared.syncToWatch(immediate: true)
                             pendingAutoFocusSetID = newExerciseSet.id
                         } catch {
                             print("Failed to save exercise: \(error.localizedDescription)")
@@ -562,6 +564,11 @@ struct CreateWorkoutView: View {
                 Text(saveErrorMessage ?? "Something went wrong. Please try again.")
             }
             .proPaywall(feature: $selectedProFeature)
+            .onReceive(NotificationCenter.default.publisher(for: .watchDidEndActiveWorkout)) { _ in
+                if savedWorkout?.isActive == false || sessionManager.activeWorkoutID == nil {
+                    dismiss()
+                }
+            }
         }
         .overlay(alignment: .top) {
             if let prAnnouncement {
@@ -826,6 +833,7 @@ struct CreateWorkoutView: View {
 
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
         } catch {
             print("Failed to add new set: \(error)")
         }
@@ -848,6 +856,7 @@ struct CreateWorkoutView: View {
 
         do {
             try modelContext.save()
+            WatchConnectivityManager.shared.syncToWatch(immediate: true)
             Haptics.impact(.medium)
         } catch {
             print("Failed to delete set: \(error)")

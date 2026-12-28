@@ -41,7 +41,12 @@ final class IntensityPreference {
     private let userDefaults = UserDefaults.standard
 
     var mode: IntensityPreferenceMode {
-        didSet { userDefaults.set(mode.rawValue, forKey: "intensityPreference") }
+        didSet {
+            userDefaults.set(mode.rawValue, forKey: "intensityPreference")
+            Task { @MainActor in
+                WatchConnectivityManager.shared.syncToWatch()
+            }
+        }
     }
 
     private init() {
