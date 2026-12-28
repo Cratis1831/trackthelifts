@@ -52,9 +52,10 @@ enum ReleaseCatalog {
         AppRelease(
             version: "2.1.0",
             notes: [
-                "New Apple Watch app: start workouts from your routines or mirror an active iPhone session, log sets quickly with Digital Crown controls, run automatic rest timers with haptics, and track live Heart Rate & Calories with Apple Health.",
-                "Watch Face Complications & Smart Stack widget: glance at active workout progress or your running rest timer right from your watch face.",
+                "New Apple Watch app: start from your routines or mirror an active iPhone workout, enter weight & reps with the Digital Crown or numeric keypad, edit or remove sets, run automatic rest timers, and track live Heart Rate & Calories with Apple Health.",
+                "Watch Face Complications & Smart Stack widget: quick-launch ForgeLyte Lift, follow active set progress, or glance at your live rest countdown right from your watch face.",
                 "Pro on Apple Watch: your chosen accent theme, RPE/RIR effort logging, supersets, plus 1-tap Hydration quick-pours and Supplement check-offs.",
+                "Hydration upgrades on iPhone & Watch: quick-subtract buttons to undo accidental pours, plus a new rising-wave celebration when you hit your daily water goal.",
             ]
         ),
         AppRelease(
